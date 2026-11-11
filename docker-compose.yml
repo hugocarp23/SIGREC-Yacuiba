@@ -1,0 +1,121 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: sigrec_db
+    restart: always
+    environment:
+      POSTGRES_USER: sigrec_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: sigrec_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - sigrec_net
+
+  master:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.cluster
+    container_name: sigrec_master
+    hostname: master
+    networks:
+      sigrec_net:
+        ipv4_address: 172.29.0.10
+    volumes:
+      - .:/workspace
+      - ./infrastructure/config/hosts:/etc/hosts.cluster:ro
+      - ./infrastructure/config/mpi_hostfile:/workspace/infrastructure/config/mpi_hostfile:ro
+    ports:
+      - "2222:22"
+    environment:
+      - NODE_ROLE=master
+      - OMP_NUM_THREADS=4
+    restart: unless-stopped
+
+  worker1:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.cluster
+    container_name: sigrec_worker1
+    hostname: worker1
+    networks:
+      sigrec_net:
+        ipv4_address: 172.29.0.11
+    volumes:
+      - .:/workspace
+      - ./infrastructure/config/hosts:/etc/hosts.cluster:ro
+    ports:
+      - "2223:22"
+    environment:
+      - NODE_ROLE=worker
+      - OMP_NUM_THREADS=4
+    restart: unless-stopped
+
+  worker2:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.cluster
+    container_name: sigrec_worker2
+    hostname: worker2
+    networks:
+      sigrec_net:
+        ipv4_address: 172.29.0.12
+    volumes:
+      - .:/workspace
+      - ./infrastructure/config/hosts:/etc/hosts.cluster:ro
+    ports:
+      - "2224:22"
+    environment:
+      - NODE_ROLE=worker
+      - OMP_NUM_THREADS=4
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sigrec_backend
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    volumes:
+      - .:/workspace
+      - ./infrastructure/ssh/id_rsa:/root/.ssh/id_rsa:ro
+    environment:
+      - DATABASE_URL=${DATABASE_URL:?Configura DATABASE_URL en .env}
+      - SECRET_KEY=${SECRET_KEY:?Configura SECRET_KEY en .env}
+      - CLUSTER_MASTER_HOST=master
+      - SSH_KEY_PATH=/root/.ssh/id_rsa
+      - BINARY_PATH=/workspace/build
+    depends_on:
+      - db
+      - master
+    networks:
+      - sigrec_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: sigrec_frontend
+    restart: unless-stopped
+    ports:
+      - "5174:80"
+    depends_on:
+      - backend
+    networks:
+      - sigrec_net
+
+networks:
+  sigrec_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.29.0.0/16
+
+volumes:
+  postgres_data:

@@ -1,0 +1,17 @@
+==========================================================
+  SIGREC - Verificación de Conectividad y Red Clúster
+  TEL-420 · Sistemas Paralelos · UAJMS
+==========================================================
+[Paso 1] Verificando estado activo de los tres nodos...
+[OK] MASTER ACTIVO
+[OK] WORKER1 ACTIVO
+[OK] WORKER2 ACTIVO
+[Paso 2] Verificando resolución de nombres entre nodos...
+[OK] RESOLUCIÓN DE NOMBRES
+[Paso 3] Verificando conectividad ICMP interna...
+[OK] CONECTIVIDAD INTERNA
+[Paso 4] Verificando SSH sin contraseña entre nodos...
+[OK] SSH SIN CONTRASEÑA
+==========================================================
+  TODAS LAS PRUEBAS DE CONECTIVIDAD SUPERADAS EXITOSAMENTE
+==========================================================

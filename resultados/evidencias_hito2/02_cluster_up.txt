@@ -1,0 +1,4 @@
+time="2026-11-06T09:41:30-04:00" level=warning msg="~/proyecto/docker-compose.cluster.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container sigrec_worker2 Running
+ Container sigrec_master Running
+ Container sigrec_worker1 Running

@@ -1,0 +1,8 @@
+-- OpenMP encontrado. Objetivo vrp_openmp habilitado.
+-- MPI encontrado. Objetivo vrp_mpi habilitado.
+-- Híbrido (MPI + OpenMP) habilitado.
+-- Configuring done (0.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: /workspace/build
+[ 62%] Built target vrp_common
+[100%] Built target vrp_sequential

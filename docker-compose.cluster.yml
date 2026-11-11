@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  master:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.cluster
+    container_name: sigrec_master
+    hostname: master
+    networks:
+      sigrec_net:
+        ipv4_address: 172.29.0.10
+    volumes:
+      - .:/workspace
+      - ./infrastructure/config/hosts:/etc/hosts.cluster:ro
+      - ./infrastructure/config/mpi_hostfile:/workspace/infrastructure/config/mpi_hostfile:ro
+    ports:
+      - "2222:22"
+    environment:
+      - NODE_ROLE=master
+      - OMP_NUM_THREADS=4
+    restart: unless-stopped
+
+  worker1:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.cluster
+    container_name: sigrec_worker1
+    hostname: worker1
+    networks:
+      sigrec_net:
+        ipv4_address: 172.29.0.11
+    volumes:
+      - .:/workspace
+      - ./infrastructure/config/hosts:/etc/hosts.cluster:ro
+    ports:
+      - "2223:22"
+    environment:
+      - NODE_ROLE=worker
+      - OMP_NUM_THREADS=4
+    restart: unless-stopped
+
+  worker2:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.cluster
+    container_name: sigrec_worker2
+    hostname: worker2
+    networks:
+      sigrec_net:
+        ipv4_address: 172.29.0.12
+    volumes:
+      - .:/workspace
+      - ./infrastructure/config/hosts:/etc/hosts.cluster:ro
+    ports:
+      - "2224:22"
+    environment:
+      - NODE_ROLE=worker
+      - OMP_NUM_THREADS=4
+    restart: unless-stopped
+
+networks:
+  sigrec_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.29.0.0/16

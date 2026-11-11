@@ -1,0 +1,7 @@
+[SMOKE_TEST_OPENMP] Hilos maximos configurados: 4
+[SMOKE_TEST_OPENMP] Region paralela iniciada con un total de 4 hilos.
+  -> Hilo ID: 3 de 4 hilos activos.
+  -> Hilo ID: 0 de 4 hilos activos.
+  -> Hilo ID: 1 de 4 hilos activos.
+  -> Hilo ID: 2 de 4 hilos activos.
+[SMOKE_TEST_OPENMP] Verificacion exitosa. Total hilos utilizados: 4

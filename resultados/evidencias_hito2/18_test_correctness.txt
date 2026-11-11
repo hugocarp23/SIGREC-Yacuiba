@@ -1,0 +1,13 @@
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 3.644s
+
+OK
+
+[BENCHMARK REAL DE VALIDACIÓN EN CLÚSTER]
+  Secuencial (T1) : 3.57 ms | Evaluaciones: 2000
+  OpenMP (4 hilos): 1.50 ms | Speedup: 2.38x
+  MPI (3 nodos)   : 1.30 ms | Speedup: 2.76x
+  Híbrido (12 hilos): 0.82 ms | Speedup: 4.35x
+  Nota Teórica: El algoritmo VRP implementado es una metaheurística estocástica.
+  Garantiza factibilidad estricta; no se asume optimalidad global absoluta (NP-hard).

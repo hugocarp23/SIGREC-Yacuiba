@@ -1,0 +1,23 @@
+total 88K
+-rw-rw-r-- 1 firnt firnt   67 nov  6 09:41 01_docker_version.txt
+-rw-rw-r-- 1 firnt firnt  309 nov  6 09:41 02_cluster_up.txt
+-rw-rw-r-- 1 firnt firnt  548 nov  6 09:41 03_cluster_ps.txt
+-rw-rw-r-- 1 firnt firnt  776 nov  6 09:41 04_conectividad.txt
+-rw-rw-r-- 1 firnt firnt   30 nov  6 09:41 05_ssh_test.txt
+-rw-rw-r-- 1 firnt firnt    0 nov  6 09:41 06_compile_smoke_openmp.txt
+-rw-rw-r-- 1 firnt firnt  332 nov  6 09:41 07_run_smoke_openmp.txt
+-rw-rw-r-- 1 firnt firnt    0 nov  6 09:41 08_compile_smoke_mpi.txt
+-rw-rw-r-- 1 firnt firnt  496 nov  6 09:41 09_run_smoke_mpi_distribuido.txt
+-rw-rw-r-- 1 firnt firnt  314 nov  6 09:41 10_compile_secuencial.txt
+-rw-rw-r-- 1 firnt firnt  882 nov  6 09:41 11_run_secuencial.json
+-rw-rw-r-- 1 firnt firnt   62 nov  6 09:41 12_compile_openmp.txt
+-rw-rw-r-- 1 firnt firnt  878 nov  6 09:41 13_run_openmp.json
+-rw-rw-r-- 1 firnt firnt   59 nov  6 09:41 14_compile_mpi.txt
+-rw-rw-r-- 1 firnt firnt  875 nov  6 09:41 15_run_mpi_distribuido.json
+-rw-rw-r-- 1 firnt firnt   62 nov  6 09:41 16_compile_hybrid.txt
+-rw-rw-r-- 1 firnt firnt  878 nov  6 09:41 17_run_hybrid.json
+-rw-rw-r-- 1 firnt firnt  505 nov  6 09:41 18_test_correctness.txt
+-rw-rw-r-- 1 firnt firnt 2,0K nov  6 09:41 19_medicion_memoria.txt
+-rw-rw-r-- 1 firnt firnt 1,5K nov  6 09:42 20_indice_evidencias.txt
+-rw-rw-r-- 1 firnt firnt  11K nov  6 09:41 log_validacion_integral.txt
+-rw-rw-r-- 1 firnt firnt 1,6K nov  6 09:41 reporte_memoria_raw.txt

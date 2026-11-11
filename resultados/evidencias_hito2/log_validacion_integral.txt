@@ -1,0 +1,214 @@
+Inicio de Validación: 2026-11-06 09:41:30
+Directorio de Evidencias: resultados/evidencias_hito2
+----------------------------------------------------------------------
+
+[PASO 1/20] Comprobar disponibilidad de Docker y Docker Compose
+  -> ESTADO: [OK] Docker y Docker Compose disponibles
+
+[PASO 2/20] Levantar el clúster contenerizado de tres nodos (master, worker1, worker2)
+  -> ESTADO: [OK] Clúster levantado con docker compose -f docker-compose.cluster.yml up -d
+
+[PASO 3/20] Verificar estado activo de los contenedores
+time="2026-11-06T09:41:30-04:00" level=warning msg="~/proyecto/docker-compose.cluster.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+NAME             IMAGE              COMMAND                  SERVICE   CREATED          STATUS          PORTS
+sigrec_master    proyecto-master    "/entrypoint.sh tail…"   master    11 minutes ago   Up 10 minutes   0.0.0.0:2222->22/tcp, [::]:2222->22/tcp
+sigrec_worker1   proyecto-worker1   "/entrypoint.sh tail…"   worker1   11 minutes ago   Up 10 minutes   0.0.0.0:2223->22/tcp, [::]:2223->22/tcp
+sigrec_worker2   proyecto-worker2   "/entrypoint.sh tail…"   worker2   11 minutes ago   Up 10 minutes   0.0.0.0:2224->22/tcp, [::]:2224->22/tcp
+  -> ESTADO: [OK] Contenedor sigrec_master activo y en ejecución
+  -> ESTADO: [OK] Contenedor sigrec_worker1 activo y en ejecución
+  -> ESTADO: [OK] Contenedor sigrec_worker2 activo y en ejecución
+
+[PASO 4/20] Ejecutar prueba de conectividad y resolución de nombres
+==========================================================
+  SIGREC - Verificación de Conectividad y Red Clúster
+  TEL-420 · Sistemas Paralelos · UAJMS
+==========================================================
+[Paso 1] Verificando estado activo de los tres nodos...
+[OK] MASTER ACTIVO
+[OK] WORKER1 ACTIVO
+[OK] WORKER2 ACTIVO
+[Paso 2] Verificando resolución de nombres entre nodos...
+[OK] RESOLUCIÓN DE NOMBRES
+[Paso 3] Verificando conectividad ICMP interna...
+[OK] CONECTIVIDAD INTERNA
+[Paso 4] Verificando SSH sin contraseña entre nodos...
+[OK] SSH SIN CONTRASEÑA
+==========================================================
+  TODAS LAS PRUEBAS DE CONECTIVIDAD SUPERADAS EXITOSAMENTE
+==========================================================
+  -> ESTADO: [OK] Prueba de conectividad aprobada
+
+[PASO 5/20] Ejecutar prueba de autenticación SSH sin contraseña bidireccional
+Warning: Permanently added 'worker1' (ED25519) to the list of known hosts.
+Warning: Permanently added 'worker2' (ED25519) to the list of known hosts.
+Warning: Permanently added 'master' (ED25519) to the list of known hosts.
+Warning: Permanently added 'master' (ED25519) to the list of known hosts.
+worker1
+worker2
+master
+master
+  -> ESTADO: [OK] SSH sin contraseña verificado en todos los nodos
+
+[PASO 6/20] Compilar Smoke Test de OpenMP con -fopenmp
+  -> ESTADO: [OK] Smoke Test OpenMP compilado exitosamente
+
+[PASO 7/20] Ejecutar Smoke Test de OpenMP con OMP_NUM_THREADS=4
+[SMOKE_TEST_OPENMP] Hilos maximos configurados: 4
+[SMOKE_TEST_OPENMP] Region paralela iniciada con un total de 4 hilos.
+  -> Hilo ID: 3 de 4 hilos activos.
+  -> Hilo ID: 0 de 4 hilos activos.
+  -> Hilo ID: 1 de 4 hilos activos.
+  -> Hilo ID: 2 de 4 hilos activos.
+[SMOKE_TEST_OPENMP] Verificacion exitosa. Total hilos utilizados: 4
+  -> ESTADO: [OK] Smoke Test OpenMP ejecutado exitosamente con 4 hilos
+
+[PASO 8/20] Compilar Smoke Test de OpenMPI con mpic++
+  -> ESTADO: [OK] Smoke Test OpenMPI compilado exitosamente
+
+[PASO 9/20] Ejecutar Smoke Test de OpenMPI distribuido en master, worker1 y worker2
+Warning: Permanently added 'worker1' (ED25519) to the list of known hosts.
+Warning: Permanently added 'worker2' (ED25519) to the list of known hosts.
+[SMOKE_TEST_MPI] Proceso Rango: 2 / 3 | Nodo: worker2 (sys: worker2)
+[SMOKE_TEST_MPI] Proceso Rango: 1 / 3 | Nodo: worker1 (sys: worker1)
+[SMOKE_TEST_MPI] Proceso Rango: 0 / 3 | Nodo: master (sys: master)
+[SMOKE_TEST_MPI] Reduccion exitosa en Master: Suma total = 6 (Esperado = 6)
+[SMOKE_TEST_MPI] Verificacion distribuida exitosa en clúster.
+  -> ESTADO: [OK] Smoke Test MPI distribuido ejecutado en los tres nodos reales
+
+[PASO 10/20] Compilar algoritmo secuencial (T1) con CMake
+  -> ESTADO: [OK] Algoritmo secuencial compilado
+
+[PASO 11/20] Ejecutar algoritmo secuencial con datos de Yacuiba
+  "feasible": true,
+  "status": "FEASIBLE",
+  "total_distance_km": 13.1056,
+  "execution_time_ms": 3.5763,
+  "threads_used": 1,
+  -> ESTADO: [OK] Algoritmo secuencial ejecutado con solución factible
+
+[PASO 12/20] Compilar algoritmo paralelo OpenMP con CMake
+  -> ESTADO: [OK] Algoritmo OpenMP compilado
+
+[PASO 13/20] Ejecutar algoritmo paralelo OpenMP con 4 hilos
+  "feasible": true,
+  "status": "FEASIBLE",
+  "total_distance_km": 13.1056,
+  "execution_time_ms": 1.4770,
+  "threads_used": 4,
+  -> ESTADO: [OK] Algoritmo OpenMP ejecutado con solución factible
+
+[PASO 14/20] Compilar algoritmo distribuido OpenMPI con CMake
+  -> ESTADO: [OK] Algoritmo OpenMPI compilado
+
+[PASO 15/20] Ejecutar algoritmo OpenMPI distribuido en los tres nodos del clúster
+Warning: Permanently added 'worker1' (ED25519) to the list of known hosts.
+Warning: Permanently added 'worker2' (ED25519) to the list of known hosts.
+  "feasible": true,
+  "status": "FEASIBLE",
+  "total_distance_km": 13.1056,
+  "execution_time_ms": 1.2728,
+  "processes_used": 3,
+  -> ESTADO: [OK] Algoritmo OpenMPI distribuido ejecutado exitosamente
+
+[PASO 16/20] Compilar algoritmo híbrido OpenMPI + OpenMP con CMake
+  -> ESTADO: [OK] Algoritmo híbrido compilado
+
+[PASO 17/20] Ejecutar algoritmo híbrido distribuido (3 nodos x 4 hilos = 12 hilos)
+Warning: Permanently added 'worker2' (ED25519) to the list of known hosts.
+Warning: Permanently added 'worker1' (ED25519) to the list of known hosts.
+  "feasible": true,
+  "status": "FEASIBLE",
+  "total_distance_km": 13.1056,
+  "execution_time_ms": 0.6999,
+  "threads_used": 4,
+  "processes_used": 3,
+  -> ESTADO: [OK] Algoritmo híbrido ejecutado exitosamente
+
+[PASO 18/20] Ejecutar batería de pruebas de invariantes y correctitud matemática
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 3.644s
+
+OK
+
+[BENCHMARK REAL DE VALIDACIÓN EN CLÚSTER]
+  Secuencial (T1) : 3.57 ms | Evaluaciones: 2000
+  OpenMP (4 hilos): 1.50 ms | Speedup: 2.38x
+  MPI (3 nodos)   : 1.30 ms | Speedup: 2.76x
+  Híbrido (12 hilos): 0.82 ms | Speedup: 4.35x
+  Nota Teórica: El algoritmo VRP implementado es una metaheurística estocástica.
+  Garantiza factibilidad estricta; no se asume optimalidad global absoluta (NP-hard).
+  -> ESTADO: [OK] Todas las pruebas de correctitud matemática aprobadas
+
+[PASO 19/20] Medir huella de memoria inicial y consumo de recursos
+==========================================================
+  SIGREC - Medición de Huella de Memoria y Recursos
+  TEL-420 · Sistemas Paralelos · UAJMS
+==========================================================
+Timestamp: 2026-11-06 09:41:45
+=== 1. MEMORIA DEL SISTEMA ANFITRIÓN (HOST) ===
+               total       usado       libre  compartido   búf/caché  disponible
+Mem:            31Gi       5,1Gi        22Gi       1,0Gi       4,6Gi        25Gi
+Inter:         8,0Gi          0B       8,0Gi
+               total       usado       libre  compartido   búf/caché  disponible
+Mem:           31780        5271       23341        1065        4666       26509
+Inter:          8191           0        8191
+
+=== 2. ESTADO Y CONSUMO DE RECURSOS DE CONTENEDORES (DOCKER STATS) ===
+CONTAINER ID   NAME             CPU %     MEM USAGE / LIMIT     MEM %     NET I/O         BLOCK I/O        PIDS
+c2bff1c92d40   sigrec_master    0.00%     71.75MiB / 31.04GiB   0.23%     635kB / 719kB   83.8MB / 12MB    50
+69772c687e07   sigrec_worker1   0.00%     4.613MiB / 31.04GiB   0.01%     426kB / 396kB   1.98MB / 745kB   2
+ff653d005e17   sigrec_worker2   0.00%     3.172MiB / 31.04GiB   0.01%     428kB / 336kB   254kB / 745kB    2
+
+=== 3. HUELLA DE MEMORIA RSS Y TIEMPOS DE CPU EN C++ ===
+--- ALGORITMO SECUENCIAL (T1) ---
+Peak RSS (KB): 3844
+User CPU Time (ms): 6.602
+System CPU Time (ms): 0.943
+--- ALGORITMO OPENMP (4 hilos) ---
+Peak RSS (KB): 4356
+User CPU Time (ms): 15.381
+System CPU Time (ms): 2.884
+--- ALGORITMO OPENMPI (3 procesos en clúster) ---
+Peak RSS (KB): 16848
+User CPU Time (ms): 58.891
+System CPU Time (ms): 210.798
+--- ALGORITMO HÍBRIDO (3 procesos x 4 hilos = 12 hilos) ---
+Peak RSS (KB): 17048
+User CPU Time (ms): 60.433
+System CPU Time (ms): 194.54
+==========================================================
+  Medición completada. Evidencia guardada en: resultados/evidencias_hito2/reporte_memoria_raw.txt
+==========================================================
+  -> ESTADO: [OK] Medición de memoria y recursos completada
+
+[PASO 20/20] Consolidar y verificar evidencias del Hito 2
+total 84K
+-rw-rw-r-- 1 firnt firnt   67 nov  6 09:41 01_docker_version.txt
+-rw-rw-r-- 1 firnt firnt  309 nov  6 09:41 02_cluster_up.txt
+-rw-rw-r-- 1 firnt firnt  548 nov  6 09:41 03_cluster_ps.txt
+-rw-rw-r-- 1 firnt firnt  776 nov  6 09:41 04_conectividad.txt
+-rw-rw-r-- 1 firnt firnt   30 nov  6 09:41 05_ssh_test.txt
+-rw-rw-r-- 1 firnt firnt    0 nov  6 09:41 06_compile_smoke_openmp.txt
+-rw-rw-r-- 1 firnt firnt  332 nov  6 09:41 07_run_smoke_openmp.txt
+-rw-rw-r-- 1 firnt firnt    0 nov  6 09:41 08_compile_smoke_mpi.txt
+-rw-rw-r-- 1 firnt firnt  496 nov  6 09:41 09_run_smoke_mpi_distribuido.txt
+-rw-rw-r-- 1 firnt firnt  314 nov  6 09:41 10_compile_secuencial.txt
+-rw-rw-r-- 1 firnt firnt  882 nov  6 09:41 11_run_secuencial.json
+-rw-rw-r-- 1 firnt firnt   62 nov  6 09:41 12_compile_openmp.txt
+-rw-rw-r-- 1 firnt firnt  878 nov  6 09:41 13_run_openmp.json
+-rw-rw-r-- 1 firnt firnt   59 nov  6 09:41 14_compile_mpi.txt
+-rw-rw-r-- 1 firnt firnt  875 nov  6 09:41 15_run_mpi_distribuido.json
+-rw-rw-r-- 1 firnt firnt   62 nov  6 09:41 16_compile_hybrid.txt
+-rw-rw-r-- 1 firnt firnt  878 nov  6 09:41 17_run_hybrid.json
+-rw-rw-r-- 1 firnt firnt  505 nov  6 09:41 18_test_correctness.txt
+-rw-rw-r-- 1 firnt firnt 2,0K nov  6 09:41 19_medicion_memoria.txt
+-rw-rw-r-- 1 firnt firnt    0 nov  6 09:41 20_indice_evidencias.txt
+-rw-rw-r-- 1 firnt firnt 8,8K nov  6 09:41 log_validacion_integral.txt
+-rw-rw-r-- 1 firnt firnt 1,6K nov  6 09:41 reporte_memoria_raw.txt
+  -> ESTADO: [OK] Todas las evidencias archivadas en resultados/evidencias_hito2
+
+======================================================================
+  RESULTADO FINAL DE LA VALIDACIÓN INTEGRAL: APROBADO
+  TODOS LOS REQUISITOS DEL HITO 2 HAN SIDO SATISFECHOS Y VERIFICADOS
+======================================================================

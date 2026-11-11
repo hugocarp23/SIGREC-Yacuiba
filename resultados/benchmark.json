@@ -1,0 +1,104 @@
+{
+  "tamano": "pequeno",
+  "puntos_totales": 15,
+  "vehiculos_totales": 3,
+  "referencia_t1_ms": 10.3133,
+  "filas": [
+    {
+      "configuracion": "Secuencial (T1)",
+      "metodo": "sequential",
+      "unidades_p": 1,
+      "hilos": 1,
+      "procesos": 1,
+      "tiempo_ms": 10.3133,
+      "distancia_km": 13.106,
+      "speedup": 1.0,
+      "eficiencia": 1.0,
+      "evaluaciones": 1500
+    },
+    {
+      "configuracion": "OpenMP (1 hilos)",
+      "metodo": "openmp",
+      "unidades_p": 1,
+      "hilos": 1,
+      "procesos": 1,
+      "tiempo_ms": 10.2752,
+      "distancia_km": 13.106,
+      "speedup": 1.004,
+      "eficiencia": 1.004,
+      "evaluaciones": 1500
+    },
+    {
+      "configuracion": "OpenMP (2 hilos)",
+      "metodo": "openmp",
+      "unidades_p": 2,
+      "hilos": 2,
+      "procesos": 1,
+      "tiempo_ms": 4.9737,
+      "distancia_km": 13.106,
+      "speedup": 2.074,
+      "eficiencia": 1.037,
+      "evaluaciones": 1500
+    },
+    {
+      "configuracion": "OpenMP (4 hilos)",
+      "metodo": "openmp",
+      "unidades_p": 4,
+      "hilos": 4,
+      "procesos": 1,
+      "tiempo_ms": 3.2847,
+      "distancia_km": 13.106,
+      "speedup": 3.14,
+      "eficiencia": 0.785,
+      "evaluaciones": 1500
+    },
+    {
+      "configuracion": "MPI (1 procesos)",
+      "metodo": "mpi",
+      "unidades_p": 1,
+      "hilos": 1,
+      "procesos": 1,
+      "tiempo_ms": 10.1393,
+      "distancia_km": 13.106,
+      "speedup": 1.017,
+      "eficiencia": 1.017,
+      "evaluaciones": 1500
+    },
+    {
+      "configuracion": "MPI (2 procesos)",
+      "metodo": "mpi",
+      "unidades_p": 2,
+      "hilos": 1,
+      "procesos": 2,
+      "tiempo_ms": 3.7636,
+      "distancia_km": 13.106,
+      "speedup": 2.74,
+      "eficiencia": 1.37,
+      "evaluaciones": 1500
+    },
+    {
+      "configuracion": "MPI (3 procesos)",
+      "metodo": "mpi",
+      "unidades_p": 3,
+      "hilos": 1,
+      "procesos": 3,
+      "tiempo_ms": 1.0244,
+      "distancia_km": 13.106,
+      "speedup": 10.067,
+      "eficiencia": 3.356,
+      "evaluaciones": 1500
+    },
+    {
+      "configuracion": "Híbrido (3 procesos x 4 hilos = 12 unidades)",
+      "metodo": "hybrid",
+      "unidades_p": 12,
+      "hilos": 4,
+      "procesos": 3,
+      "tiempo_ms": 0.676,
+      "distancia_km": 13.106,
+      "speedup": 15.256,
+      "eficiencia": 1.271,
+      "evaluaciones": 1500
+    }
+  ]
+}

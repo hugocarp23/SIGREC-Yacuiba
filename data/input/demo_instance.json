@@ -1,0 +1,37 @@
+{
+  "depot": {
+    "id": 0,
+    "name": "Depósito Municipal Maestranza Yacuiba [SIMULADO]",
+    "lat": -21.9615,
+    "lon": -63.6784
+  },
+  "points": [
+    { "id": 1, "name": "Mercado Central Yacuiba", "lat": -21.9628, "lon": -63.6780, "demand_kg": 520.0, "sector": "Centro", "is_active": true },
+    { "id": 2, "name": "Hospital Rubén Zelaya", "lat": -21.9645, "lon": -63.6735, "demand_kg": 680.0, "sector": "San José", "is_active": true },
+    { "id": 3, "name": "Barrio Nuevo Escuela", "lat": -21.9540, "lon": -63.6820, "demand_kg": 420.0, "sector": "Barrio Nuevo", "is_active": true },
+    { "id": 4, "name": "Plaza Principal 12 de Agosto", "lat": -21.9605, "lon": -63.6765, "demand_kg": 310.0, "sector": "Centro", "is_active": true },
+    { "id": 5, "name": "Terminal de Buses Yacuiba", "lat": -21.9750, "lon": -63.6650, "demand_kg": 590.0, "sector": "El Prado", "is_active": true },
+    { "id": 6, "name": "Mercado Campesino Yacuiba", "lat": -21.9710, "lon": -63.6700, "demand_kg": 750.0, "sector": "San Pedro", "is_active": true },
+    { "id": 7, "name": "Barrio San Pedro Norte", "lat": -21.9480, "lon": -63.6850, "demand_kg": 380.0, "sector": "San Pedro", "is_active": true },
+    { "id": 8, "name": "Barrio Palmarcito Plaza", "lat": -21.9680, "lon": -63.6610, "demand_kg": 410.0, "sector": "Palmarcito", "is_active": true },
+    { "id": 9, "name": "Zona Estación Ferrocarril", "lat": -21.9580, "lon": -63.6740, "demand_kg": 360.0, "sector": "Centro", "is_active": true },
+    { "id": 10, "name": "Barrio Los Lapachos Sur", "lat": -21.9800, "lon": -63.6580, "demand_kg": 490.0, "sector": "Los Lapachos", "is_active": true },
+    { "id": 11, "name": "Complejo Deportivo Yacuiba", "lat": -21.9660, "lon": -63.6880, "demand_kg": 340.0, "sector": "San José", "is_active": true },
+    { "id": 12, "name": "Av. San Martín Comercial", "lat": -21.9630, "lon": -63.6750, "demand_kg": 610.0, "sector": "Centro", "is_active": true },
+    { "id": 13, "name": "Barrio Héroes del Chaco", "lat": -21.9510, "lon": -63.6790, "demand_kg": 430.0, "sector": "Barrio Nuevo", "is_active": true },
+    { "id": 14, "name": "Av. Libertadores Rotonda", "lat": -21.9730, "lon": -63.6680, "demand_kg": 390.0, "sector": "El Prado", "is_active": true },
+    { "id": 15, "name": "Barrio Soberanía", "lat": -21.9850, "lon": -63.6550, "demand_kg": 460.0, "sector": "Los Lapachos", "is_active": true }
+  ],
+  "vehicles": [
+    { "id": 1, "code": "CAM-01", "capacity_kg": 5000.0, "is_available": true },
+    { "id": 2, "code": "CAM-02", "capacity_kg": 5000.0, "is_available": true },
+    { "id": 3, "code": "CAM-03", "capacity_kg": 3500.0, "is_available": true }
+  ],
+  "params": {
+    "seed": 42,
+    "iterations": 2000,
+    "local_search": true,
+    "num_threads": 4,
+    "num_processes": 1
+  }
+}

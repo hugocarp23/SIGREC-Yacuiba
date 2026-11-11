@@ -1,0 +1,54 @@
+FROM sigrec-cluster-base:latest
+
+LABEL maintainer="Equipo SIGREC - TEL-420 Sistemas Paralelos UAJMS"
+LABEL description="Nodo de cómputo para clúster virtualizado OpenMPI y OpenMP"
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=America/La_Paz
+
+# Crear usuario mpiuser si no existe y configurar sudoers
+RUN id -u mpiuser &>/dev/null || useradd -m -s /bin/bash mpiuser && \
+    echo "mpiuser ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+
+# Configurar servidor y directorios SSH
+RUN mkdir -p /var/run/sshd /home/mpiuser/.ssh /root/.ssh
+
+# Configurar cliente y servidor SSH sin verificación estricta de host para red interna de laboratorio
+RUN echo "StrictHostKeyChecking no" >> /etc/ssh/ssh_config && \
+    echo "UserKnownHostsFile /dev/null" >> /etc/ssh/ssh_config && \
+    echo "Port 22" >> /etc/ssh/sshd_config && \
+    echo "PermitRootLogin yes" >> /etc/ssh/sshd_config && \
+    echo "PubkeyAuthentication yes" >> /etc/ssh/sshd_config
+
+# Copiar claves SSH internas de SIGREC
+COPY ssh/id_rsa /home/mpiuser/.ssh/id_rsa
+COPY ssh/id_rsa.pub /home/mpiuser/.ssh/id_rsa.pub
+COPY ssh/authorized_keys /home/mpiuser/.ssh/authorized_keys
+
+COPY ssh/id_rsa /root/.ssh/id_rsa
+COPY ssh/id_rsa.pub /root/.ssh/id_rsa.pub
+COPY ssh/authorized_keys /root/.ssh/authorized_keys
+
+# Permisos seguros de llaves SSH
+RUN chmod 700 /home/mpiuser/.ssh && \
+    chmod 600 /home/mpiuser/.ssh/id_rsa && \
+    chmod 644 /home/mpiuser/.ssh/id_rsa.pub /home/mpiuser/.ssh/authorized_keys && \
+    chown -R mpiuser:mpiuser /home/mpiuser/.ssh && \
+    chmod 700 /root/.ssh && \
+    chmod 600 /root/.ssh/id_rsa && \
+    chmod 644 /root/.ssh/id_rsa.pub /root/.ssh/authorized_keys
+
+# Configuración OpenMPI para permitir ejecuciones de laboratorio
+ENV OMPI_ALLOW_RUN_AS_ROOT=1
+ENV OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+ENV OMPI_MCA_btl_vader_single_copy_mechanism=none
+
+# Directorio de trabajo
+WORKDIR /workspace
+
+# Script de entrada para arrancar SSH y cargar resolución de hosts
+RUN echo '#!/bin/bash\nif [ -f /etc/hosts.cluster ]; then\n  cat /etc/hosts.cluster >> /etc/hosts 2>/dev/null || true\nfi\nservice ssh start\nexec "$@"' > /entrypoint.sh && \
+    chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["tail", "-f", "/dev/null"]

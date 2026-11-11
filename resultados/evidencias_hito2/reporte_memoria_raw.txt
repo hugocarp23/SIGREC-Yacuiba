@@ -1,0 +1,32 @@
+Timestamp: 2026-11-06 09:41:45
+=== 1. MEMORIA DEL SISTEMA ANFITRIÓN (HOST) ===
+               total       usado       libre  compartido   búf/caché  disponible
+Mem:            31Gi       5,1Gi        22Gi       1,0Gi       4,6Gi        25Gi
+Inter:         8,0Gi          0B       8,0Gi
+               total       usado       libre  compartido   búf/caché  disponible
+Mem:           31780        5271       23341        1065        4666       26509
+Inter:          8191           0        8191
+
+=== 2. ESTADO Y CONSUMO DE RECURSOS DE CONTENEDORES (DOCKER STATS) ===
+CONTAINER ID   NAME             CPU %     MEM USAGE / LIMIT     MEM %     NET I/O         BLOCK I/O        PIDS
+c2bff1c92d40   sigrec_master    0.00%     71.75MiB / 31.04GiB   0.23%     635kB / 719kB   83.8MB / 12MB    50
+69772c687e07   sigrec_worker1   0.00%     4.613MiB / 31.04GiB   0.01%     426kB / 396kB   1.98MB / 745kB   2
+ff653d005e17   sigrec_worker2   0.00%     3.172MiB / 31.04GiB   0.01%     428kB / 336kB   254kB / 745kB    2
+
+=== 3. HUELLA DE MEMORIA RSS Y TIEMPOS DE CPU EN C++ ===
+--- ALGORITMO SECUENCIAL (T1) ---
+Peak RSS (KB): 3844
+User CPU Time (ms): 6.602
+System CPU Time (ms): 0.943
+--- ALGORITMO OPENMP (4 hilos) ---
+Peak RSS (KB): 4356
+User CPU Time (ms): 15.381
+System CPU Time (ms): 2.884
+--- ALGORITMO OPENMPI (3 procesos en clúster) ---
+Peak RSS (KB): 16848
+User CPU Time (ms): 58.891
+System CPU Time (ms): 210.798
+--- ALGORITMO HÍBRIDO (3 procesos x 4 hilos = 12 hilos) ---
+Peak RSS (KB): 17048
+User CPU Time (ms): 60.433
+System CPU Time (ms): 194.54

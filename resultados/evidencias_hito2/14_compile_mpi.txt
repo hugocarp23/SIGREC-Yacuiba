@@ -1,0 +1,2 @@
+[ 62%] Built target vrp_common
+[100%] Built target vrp_mpi

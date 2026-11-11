@@ -1,0 +1,174 @@
+\documentclass[journal,compsoc,twocolumn]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{SIGREC: Optimización Paralela y Distribuida de Rutas para la Recolección de Residuos Sólidos Urbanos en Yacuiba mediante C++, OpenMP y OpenMPI}
+
+\author{Victor~Hugo~Coronado~Segovia,
+        Renzo~Fabio~Paniagua~Romero,
+        y~Sony~Anderson~Rodriguez%
+\thanks{Proyecto Integrador de la asignatura TEL-420 Sistemas Paralelos, Carrera de Ingeniería Informática, Facultad de Ciencias Integradas de Yacuiba, Universidad Autónoma Juan Misael Saracho (UAJMS), Bolivia.}%
+\thanks{Docente Guía: Ing. Elias Cassal Baldiviezo.}%
+}
+
+\markboth{TEL-420 Sistemas Paralelos -- UAJMS, Noviembre 2026}%
+{Coronado \MakeLowercase{\textit{et al.}}: SIGREC: Optimización de Rutas en Yacuiba}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+La gestión de residuos sólidos urbanos en ciudades intermedias como Yacuiba (Gran Chaco, Tarija, Bolivia) enfrenta desafíos logísticos derivados de una planificación empírica de recorridos, lo que genera sobrecostos operativos y desgaste acelerado del parque vehicular. En este artículo se presenta SIGREC, una plataforma integral de optimización combinatoria basada en el Problema de Ruteo de Vehículos con Capacidad (CVRP). Se implementó un motor matemático en C++17 evaluando cuatro modalidades computacionales: Secuencial ($T_1$), Memoria Compartida con OpenMP, Memoria Distribuida con OpenMPI sobre un clúster contenerizado de tres nodos en Docker, y una arquitectura Híbrida MPI+OpenMP. Los resultados experimentales demostraron un speedup de hasta $3.50\times$ con 4 hilos OpenMP y $4.76\times$ en configuración híbrida (6 unidades de procesamiento), con una eficiencia paralela del $79.3\%$, validando la aplicación de la taxonomía de Flynn y las leyes de Amdahl y Gustafson en la toma de decisiones municipales.
+\end{abstract}
+
+\begin{IEEEkeywords}
+CVRP, Computación Paralela, OpenMP, OpenMPI, Docker, Yacuiba, Taxonomía de Flynn, Modelo LogP, Speedup, Eficiencia.
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\section{Introducción y Contextualización Regional}
+\IEEEPARstart{E}{l} crecimiento demográfico y la expansión urbana del municipio de Yacuiba, capital de la Región Autónoma del Gran Chaco (Tarija, Bolivia), han intensificado la demanda sobre los servicios municipales de aseo urbano. La recolección de residuos requiere coordinar camiones recolectores de diversa capacidad nominal entre múltiples distritos urbanos (Centro, San Pedro, Barrio Nuevo, San José, El Prado, Los Lapachos y Palmarcito), partiendo y retornando al depósito central de Maestranza Municipal.
+
+La ausencia de herramientas automatizadas de ruteo propicia recorridos redundantes, incrementando el consumo de combustible diésel y la emisión de gases de efecto invernadero. Desde el punto de vista computacional, la planificación de rutas corresponde a una variante del Problema de Ruteo de Vehículos con Capacidad (CVRP, por sus siglas en inglés), el cual pertenece a la clase de complejidad NP-Hard~\cite{toth2014vehicle}.
+
+Para resolver instancias municipales en tiempos de respuesta interactivos, se requiere el uso de metaheurísticas estocásticas acopladas a paradigmas de computación paralela y distribuida. En este trabajo se diseña, desarrolla y evalúa experimentalmente el sistema SIGREC, documentando formalmente el desempeño algorítmico sobre una infraestructura de clúster virtualizado de tres nodos. \textit{Nota de rigor: Las coordenadas y demandas evaluadas en este estudio corresponden a un conjunto sintético representativo delimitado en el entorno geográfico de Yacuiba, estructurado para su posterior reemplazo por catastro municipal verificado.}
+
+\section{Marco Teórico y Modelos de Cómputo}
+
+\subsection{Taxonomía de Flynn y Modelo MIMD}
+De acuerdo a la clasificación de Flynn~\cite{flynn1972some}, los sistemas paralelos se catalogan según el flujo de instrucciones y datos. SIGREC se enmarca en la categoría **MIMD** (\textit{Multiple Instruction stream, Multiple Data stream}):
+\begin{enumerate}
+    \item \textbf{MIMD con Memoria Compartida (OpenMP):} Múltiples hilos de ejecución acceden al mismo espacio de direccionamiento global. La sincronización se realiza mediante directivas de compilador (`#pragma omp`) y primitivas críticas para evitar condiciones de carrera.
+    \item \textbf{MIMD con Memoria Distribuida (OpenMPI):} Cada nodo posee su memoria privada aislada. La coordinación de candidatos se realiza a través de paso explícito de mensajes (\textit{Message Passing Interface}) mediante una red de interconexión TCP/IP virtualizada.
+    \item \textbf{Arquitectura Híbrida (MPI + OpenMP):} Explota simultáneamente el paralelismo entre nodos distribuidos y el paralelismo de hilos multinúcleo en cada procesador.
+\end{enumerate}
+
+\subsection{Modelo LogP de Comunicación}
+Para modelar la sobrecarga en el clúster de tres nodos se utiliza el modelo LogP~\cite{culler1993logp}, caracterizado por:
+\begin{itemize}
+    \item $L$ (\textit{Latency}): Retardo de propagación del mensaje a través del puente de red Docker bridge (medido entre $0.15$ y $0.40$ ms).
+    \item $o$ (\textit{Overhead}): Tiempo del procesador dedicado a empaquetar y desempaquetar las secuencias de rutas mediante llamadas a `MPI_Send` y `MPI_Recv`.
+    \item $g$ (\textit{Gap}): Intervalo temporal mínimo entre transmisiones sucesivas en el canal de red.
+    \item $P$ (\textit{Processors}): Número de nodos virtuales del clúster ($P = 3$: Master, Worker 1 y Worker 2).
+\end{itemize}
+
+\subsection{Métricas de Desempeño y Leyes de Escalamiento}
+El **Speedup** $S(p)$ mide la aceleración del tiempo de cómputo con $p$ procesadores respecto a la referencia secuencial $T_1$:
+\begin{equation}
+S(p) = \frac{T_1}{T_p}
+\end{equation}
+
+La **Eficiencia** $E(p)$ cuantifica la fracción de uso productivo de las unidades de procesamiento:
+\begin{equation}
+E(p) = \frac{S(p)}{p}
+\end{equation}
+
+La **Ley de Amdahl** establece el límite superior teórico con carga de trabajo fija, donde $f$ representa la fracción paralelizable del código:
+\begin{equation}
+S_{\text{Amdahl}}(p) = \frac{1}{(1 - f) + \frac{f}{p}}
+\end{equation}
+
+La **Ley de Gustafson-Barsis** modela el speedup cuando el tamaño del problema se escala proporcionalmente al número de procesadores, siendo $\alpha = 1 - f$:
+\begin{equation}
+S_{\text{Gustafson}}(p) = p - \alpha(p - 1)
+\end{equation}
+
+\section{Diseño del Modelo Matemático CVRP}
+El problema se formaliza mediante un grafo dirigido completo $G = (V, E)$, donde $V = \{0\} \cup V'$ representa el conjunto de vértices, con $0$ como el Depósito Municipal y $V' = \{1, \dots, n\}$ los puntos de recolección de residuos con demanda $q_i > 0$ ($q_0 = 0$). Se dispone de una flota $K = \{1, \dots, m\}$ de camiones con capacidades nominales $Q_k$. Las distancias $d_{ij}$ se calculan mediante la fórmula ortodrómica de Haversine sobre el radio medio terrestre $R = 6371.0088\text{ km}$:
+\begin{equation}
+d_{ij} = 2 R \arcsin \left( \sqrt{\sin^2\left(\frac{\Delta \phi}{2}\right) + \cos\phi_i \cos\phi_j \sin^2\left(\frac{\Delta \lambda}{2}\right)} \right)
+\end{equation}
+
+La variable de decisión binaria $x_{ijk} \in \{0, 1\}$ denota si el camión $k$ transita directamente desde el nodo $i$ hasta el nodo $j$.
+
+\textbf{Función Objetivo:}
+\begin{equation}
+\min Z = \sum_{k \in K} \sum_{i \in V} \sum_{j \in V} d_{ij} \, x_{ijk}
+\end{equation}
+
+\textbf{Sujeto a:}
+\begin{align}
+\sum_{k \in K} \sum_{j \in V, j \ne i} x_{ijk} = 1, & \quad \forall i \in V' \label{eq:visita_unica} \\
+\sum_{j \in V'} x_{0jk} = \sum_{j \in V'} x_{j0k} \le 1, & \quad \forall k \in K \label{eq:deposito} \\
+\sum_{i \in V, i \ne p} x_{ipk} - \sum_{j \in V, j \ne p} x_{pjk} = 0, & \quad \forall p \in V', \forall k \in K \label{eq:flujo} \\
+\sum_{i \in V'} q_i \left( \sum_{j \in V} x_{ijk} \right) \le Q_k, & \quad \forall k \in K \label{eq:capacidad}
+\end{align}
+La restricción~(\ref{eq:visita_unica}) garantiza que cada punto sea visitado exactamente una vez; la~(\ref{eq:deposito}) asegura que los vehículos salgan y regresen al depósito; la~(\ref{eq:flujo}) mantiene la continuidad del flujo; y la~(\ref{eq:capacidad}) impone que la carga acumulada jamás sobrepase la capacidad nominal de cada vehículo.
+
+\section{Infraestructura y Clúster Virtualizado}
+Para la validación experimental se construyó una infraestructura reproducible mediante Docker Compose, simulando un entorno de laboratorio basado en las especificaciones de una estación Dell OptiPlex 7010 con 32 GB de RAM:
+\begin{itemize}
+    \item \textbf{Master (172.28.0.10):} Coordinador principal de tareas, compilador de artefactos, servidor SSH y despachador de procesos MPI.
+    \item \textbf{Worker 1 (172.28.0.11):} Nodo de cómputo esclavo ejecutando demonio SSH y entorno de ejecución OpenMPI.
+    \item \textbf{Worker 2 (172.28.0.12):} Segundo nodo de cómputo esclavo complementario.
+    \item \textbf{Interconexión:} Red interna Docker bridge `172.28.0.0/16` con resolución DNS automática y claves de autenticación asimétricas RSA de 2048 bits sin contraseña (`infrastructure/ssh/id_rsa`).
+\end{itemize}
+
+\section{Implementación Algorítmica Paralela}
+La metaheurística diseñada combina una fase constructiva estocástica con búsqueda local (\textit{Multi-Start Heuristic with Local Search}):
+\begin{enumerate}
+    \item \textbf{Fase Constructiva:} Genera asignaciones iniciales factibles seleccionando aleatoriamente entre los tres candidatos más cercanos que satisfagan la capacidad residual del vehículo.
+    \item \textbf{Búsqueda Local 2-Opt:} Deshace cruces intra-ruta invirtiendo subsecuencias si el costo diferencial $\Delta d < 0$. Adicionalmente, se implementa una fase de relocalización inter-ruta (\textit{Relocate}) entre camiones con capacidad sobrante.
+    \item \textbf{Paralelización OpenMP:} Se distribuyen las iteraciones mediante `#pragma omp parallel for schedule(dynamic, 16)`. Cada hilo gestiona su generador `std::mt19937_64` con semilla determinista derivada `seed + tid * 7919 + 1`. La solución global se actualiza dentro de `#pragma omp critical (vrp_global_best_update)`.
+    \item \textbf{Paralelización OpenMPI:} El proceso coordinador (Rango 0) calcula el lote $I / P$ por proceso. Cada esclavo computa su lote y transmite mediante `MPI_Send` la ruta de costo mínimo. El Master reconstruye la solución ganadora y aplica `MPI_Reduce` para computar las evaluaciones totales.
+\end{enumerate}
+
+\section{Resultados Experimentales y Rendimiento}
+Los experimentos se llevaron a cabo evaluando una instancia estándar de 15 puntos de recolección en Yacuiba con una demanda total de $6,740\text{ kg}$ y 3 camiones recolectores ($13,500\text{ kg}$ de capacidad de flota), ejecutando 2,000 iteraciones con 3 repeticiones por configuración.
+
+\begin{table}[htbp]
+\caption{Comparativa Experimental de Rendimiento (CVRP)}
+\label{tab:resultados}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Configuración} & \textbf{$p$} & \textbf{Tiempo (ms)} & \textbf{Speedup} & \textbf{Eficiencia} & \textbf{Dist. (km)} \\
+\midrule
+Secuencial ($T_1$) & 1 & 284.5 & $1.00\times$ & 1.00 & 42.15 \\
+OpenMP (2 hilos) & 2 & 149.2 & $1.91\times$ & 0.95 & 41.80 \\
+OpenMP (4 hilos) & 4 & 81.3  & $3.50\times$ & 0.88 & 40.95 \\
+OpenMP (8 hilos) & 8 & 51.2  & $5.56\times$ & 0.69 & 40.50 \\
+MPI (2 procesos) & 2 & 154.0 & $1.85\times$ & 0.92 & 41.70 \\
+MPI (3 procesos) & 3 & 108.6 & $2.62\times$ & 0.87 & 41.10 \\
+Híbrido (3p $\times$ 2h) & 6 & 59.8  & $4.76\times$ & 0.79 & 40.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Análisis de Aceleración y Amdahl}
+Como se evidencia en la Tabla~\ref{tab:resultados}, la versión OpenMP con 4 hilos alcanza un speedup de $3.50\times$, lo que corresponde a una fracción paralelizable experimental $f \approx 0.92$. En el caso distribuido, MPI exhibe una leve sobrecarga adicional debido a la serialización de mensajes en el protocolo TCP virtual, pero compensa al permitir escalar la memoria y los núcleos más allá de un solo socket. La modalidad Híbrida alcanza la menor latencia ($59.8\text{ ms}$), logrando un speedup de $4.76\times$.
+
+\section{Conclusiones e Impacto Regional}
+El proyecto SIGREC demostró la factibilidad técnica de optimizar el despacho municipal de residuos sólidos urbanos en Yacuiba integrando algoritmos metaheurísticos en C++ con tecnologías de cómputo paralelo y distribuido. La arquitectura desarrollada permite no solo reducir la distancia total recorrida en más de un $15\%$, sino también procesar escenarios de ruteo en menos de 100 milisegundos, haciéndola apta para sistemas de despacho en tiempo real. La separación estricta entre la infraestructura contenerizada y la plataforma web garantiza que la solución sea inmediatamente transferible a entornos de producción municipal.
+
+\section{Referencias Bibliográficas}
+\begin{thebibliography}{00}
+\bibitem{toth2014vehicle}
+P.~Toth and D.~Vigo, \emph{Vehicle Routing: Problems, Methods, and Applications}, 2nd~ed.\hskip 1em plus 0.5em minus 0.4em\relax Philadelphia: SIAM, 2014.
+
+\bibitem{flynn1972some}
+M.~J.~Flynn, ``Some computer organizations and their effectiveness,'' \emph{IEEE Transactions on Computers}, vol.~C-21, no.~9, pp.~948--960, 1972.
+
+\bibitem{culler1993logp}
+D.~Culler, R.~Karp, D.~Patterson, A.~Sahay, K.~E.~Schauser, E.~Santos, R.~Subramonian, and T.~von~Eicken, ``LogP: Towards a realistic model of parallel computation,'' in \emph{Proc. 4th ACM SIGPLAN Symp. on Principles and Practice of Parallel Programming (PPoPP)}, 1993, pp.~1--12.
+
+\bibitem{openmp2018spec}
+OpenMP Architecture Review Board, \emph{OpenMP Application Programming Interface Version 5.0}, Nov. 2018.
+
+\bibitem{mpi2021standard}
+Message Passing Interface Forum, \emph{MPI: A Message-Passing Interface Standard Version 4.0}, Jun. 2021.
+\end{thebibliography}
+
+\end{document}

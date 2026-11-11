@@ -1,0 +1,5 @@
+# SIGREC OpenMPI Hostfile
+# Nodos virtuales en red Docker bridge (172.29.0.0/16)
+master slots=4
+worker1 slots=4
+worker2 slots=4

@@ -1,0 +1,4 @@
+NAME             IMAGE              COMMAND                  SERVICE   CREATED          STATUS          PORTS
+sigrec_master    proyecto-master    "/entrypoint.sh tail…"   master    11 minutes ago   Up 10 minutes   0.0.0.0:2222->22/tcp, [::]:2222->22/tcp
+sigrec_worker1   proyecto-worker1   "/entrypoint.sh tail…"   worker1   11 minutes ago   Up 10 minutes   0.0.0.0:2223->22/tcp, [::]:2223->22/tcp
+sigrec_worker2   proyecto-worker2   "/entrypoint.sh tail…"   worker2   11 minutes ago   Up 10 minutes   0.0.0.0:2224->22/tcp, [::]:2224->22/tcp

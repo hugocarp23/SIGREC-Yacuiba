@@ -1,0 +1,7 @@
+Warning: Permanently added 'worker1' (ED25519) to the list of known hosts.
+Warning: Permanently added 'worker2' (ED25519) to the list of known hosts.
+[SMOKE_TEST_MPI] Proceso Rango: 2 / 3 | Nodo: worker2 (sys: worker2)
+[SMOKE_TEST_MPI] Proceso Rango: 1 / 3 | Nodo: worker1 (sys: worker1)
+[SMOKE_TEST_MPI] Proceso Rango: 0 / 3 | Nodo: master (sys: master)
+[SMOKE_TEST_MPI] Reduccion exitosa en Master: Suma total = 6 (Esperado = 6)
+[SMOKE_TEST_MPI] Verificacion distribuida exitosa en clúster.

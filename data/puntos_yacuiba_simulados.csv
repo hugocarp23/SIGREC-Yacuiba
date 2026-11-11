@@ -1,0 +1,16 @@
+id,nombre,latitud,longitud,demanda_kg,sector,activo
+1,Mercado Central Yacuiba,-21.9628,-63.6780,520.0,Centro,true
+2,Hospital Rubén Zelaya,-21.9645,-63.6735,680.0,San José,true
+3,Barrio Nuevo Escuela,-21.9540,-63.6820,420.0,Barrio Nuevo,true
+4,Plaza Principal 12 de Agosto,-21.9605,-63.6765,310.0,Centro,true
+5,Terminal de Buses Yacuiba,-21.9750,-63.6650,590.0,El Prado,true
+6,Mercado Campesino Yacuiba,-21.9710,-63.6700,750.0,San Pedro,true
+7,Barrio San Pedro Norte,-21.9480,-63.6850,380.0,San Pedro,true
+8,Barrio Palmarcito Plaza,-21.9680,-63.6610,410.0,Palmarcito,true
+9,Zona Estación Ferrocarril,-21.9580,-63.6740,360.0,Centro,true
+10,Barrio Los Lapachos Sur,-21.9800,-63.6580,490.0,Los Lapachos,true
+11,Complejo Deportivo Yacuiba,-21.9660,-63.6880,340.0,San José,true
+12,Av. San Martín Comercial,-21.9630,-63.6750,610.0,Centro,true
+13,Barrio Héroes del Chaco,-21.9510,-63.6790,430.0,Barrio Nuevo,true
+14,Av. Libertadores Rotonda,-21.9730,-63.6680,390.0,El Prado,true
+15,Barrio Soberanía,-21.9850,-63.6550,460.0,Los Lapachos,true
