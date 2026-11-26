@@ -1,8 +1,9 @@
 import csv
 import io
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, status
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from ..database import get_db
 from ..models import PuntoRecoleccion
@@ -14,6 +15,9 @@ router = APIRouter(prefix="/puntos", tags=["Puntos de Recolección"])
 @router.get("", response_model=List[PuntoOut])
 def listar_puntos(
     sector: Optional[str] = None,
+    tipo_residuo: Optional[str] = None,
+    prioridad: Optional[str] = None,
+    estado: Optional[str] = None,
     solo_activos: bool = False,
     busqueda: Optional[str] = None,
     db: Session = Depends(get_db)
@@ -23,12 +27,19 @@ def listar_puntos(
         query = query.filter(PuntoRecoleccion.activo == True)
     if sector and sector.lower() != "todos":
         query = query.filter(PuntoRecoleccion.sector == sector)
+    if tipo_residuo and tipo_residuo.lower() != "todos":
+        query = query.filter(PuntoRecoleccion.tipo_residuo == tipo_residuo)
+    if prioridad and prioridad.lower() != "todos":
+        query = query.filter(PuntoRecoleccion.prioridad == prioridad)
+    if estado and estado.lower() != "todos":
+        query = query.filter(PuntoRecoleccion.estado == estado)
     if busqueda:
         term = f"%{busqueda}%"
         query = query.filter(
             (PuntoRecoleccion.nombre.ilike(term)) |
             (PuntoRecoleccion.descripcion.ilike(term)) |
-            (PuntoRecoleccion.sector.ilike(term))
+            (PuntoRecoleccion.sector.ilike(term)) |
+            (PuntoRecoleccion.tipo_residuo.ilike(term))
         )
     return query.order_by(PuntoRecoleccion.id.asc()).all()
 
@@ -52,7 +63,26 @@ def actualizar_punto(id: int, datos: PuntoUpdate, db: Session = Depends(get_db))
     punto = db.query(PuntoRecoleccion).filter(PuntoRecoleccion.id == id).first()
     if not punto:
         raise HTTPException(status_code=404, detail="Punto no encontrado")
-    for field, val in datos.model_dump(exclude_unset=True).items():
+
+    payload = datos.model_dump(exclude_unset=True)
+
+    # Validar coordenadas explícitamente
+    if "latitud" in payload:
+        lat = payload["latitud"]
+        if lat is None or not isinstance(lat, (int, float)) or lat < -90.0 or lat > 90.0:
+            raise HTTPException(
+                status_code=400,
+                detail="La latitud debe ser un valor numérico entre -90.0 y 90.0 grados."
+            )
+    if "longitud" in payload:
+        lon = payload["longitud"]
+        if lon is None or not isinstance(lon, (int, float)) or lon < -180.0 or lon > 180.0:
+            raise HTTPException(
+                status_code=400,
+                detail="La longitud debe ser un valor numérico entre -180.0 y 180.0 grados."
+            )
+
+    for field, val in payload.items():
         setattr(punto, field, val)
     db.commit()
     db.refresh(punto)
@@ -107,6 +137,9 @@ async def importar_csv(archivo: UploadFile = File(...), db: Session = Depends(ge
             lon = float(row.get("longitud") or row.get("lon"))
             demanda = float(row.get("demanda_kg") or row.get("demanda") or 100.0)
             sector = row.get("sector", "Centro")
+            tipo_residuo = row.get("tipo_residuo", "Organicos")
+            prioridad = row.get("prioridad", "Media")
+            tiempo_servicio = float(row.get("tiempo_servicio_min", 5.0))
             activo = str(row.get("activo", "true")).lower() in ("true", "1", "si", "yes")
 
             if not nombre:
@@ -119,6 +152,9 @@ async def importar_csv(archivo: UploadFile = File(...), db: Session = Depends(ge
                 longitud=lon,
                 demanda_kg=demanda,
                 sector=sector.strip(),
+                tipo_residuo=tipo_residuo.strip(),
+                prioridad=prioridad.strip(),
+                tiempo_servicio_min=tiempo_servicio,
                 activo=activo,
                 es_simulado=False
             )

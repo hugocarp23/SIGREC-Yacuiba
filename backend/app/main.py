@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .database import init_db
-from .routers import auth, puntos, vehiculos, deposito, optimizar, benchmark, dashboard, cluster
+from .routers import auth, puntos, vehiculos, deposito, optimizar, benchmark, dashboard, cluster, incidencias, reportes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("sigrec")
@@ -45,6 +45,8 @@ app.include_router(optimizar.router, prefix=settings.API_PREFIX)
 app.include_router(benchmark.router, prefix=settings.API_PREFIX)
 app.include_router(dashboard.router, prefix=settings.API_PREFIX)
 app.include_router(cluster.router, prefix=settings.API_PREFIX)
+app.include_router(incidencias.router, prefix=settings.API_PREFIX)
+app.include_router(reportes.router, prefix=settings.API_PREFIX)
 
 @app.get("/api/health")
 def health_check():

@@ -84,6 +84,7 @@ services:
       - "8001:8000"
     volumes:
       - .:/workspace
+      - ./backend:/app
       - ./infrastructure/ssh/id_rsa:/root/.ssh/id_rsa:ro
     environment:
       - DATABASE_URL=${DATABASE_URL:?Configura DATABASE_URL en .env}
@@ -105,6 +106,8 @@ services:
     restart: unless-stopped
     ports:
       - "5174:80"
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html:ro
     depends_on:
       - backend
     networks:

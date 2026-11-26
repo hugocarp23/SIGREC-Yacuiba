@@ -27,6 +27,7 @@ export interface SimulationProgressData {
 
 interface LeafletMapProps {
   depot?: Deposito | null;
+  relleno?: Deposito | null;
   points: PuntoRecoleccion[];
   routes?: RutaResult[];
   selectedVehicleId?: number | null;
@@ -48,6 +49,7 @@ const ROUTE_COLORS = [
 
 export const LeafletMap: React.FC<LeafletMapProps> = ({
   depot,
+  relleno,
   points,
   routes = [],
   selectedVehicleId = null,
@@ -71,21 +73,27 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const truckMarkerRef = useRef<L.Marker | null>(null);
   const simProgressRef = useRef<{
     routeIndex: number;
+    eventIndex: number;
     distanceAlong: number;
     lastTime: number;
     visitedPoints: Set<number>;
     currentLoad: number;
     pauseTimerRemaining: number;
     isPausedForPickup: boolean;
+    isPausedForDump: boolean;
+    lastDumpKg: number;
     pickupPointId: number | null;
   }>({
     routeIndex: 0,
+    eventIndex: 0,
     distanceAlong: 0,
     lastTime: 0,
     visitedPoints: new Set(),
     currentLoad: 0,
     pauseTimerRemaining: 0,
     isPausedForPickup: false,
+    isPausedForDump: false,
+    lastDumpKg: 0,
     pickupPointId: null,
   });
 
@@ -142,15 +150,44 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       for (const route of routes) {
         if (!route.secuencia || route.secuencia.length === 0) continue;
 
-        // Construir waypoints de la ruta completa
+        // Construir el recorrido respetando los viajes y las descargas.
         const waypoints: [number, number][] = [[depot.latitud, depot.longitud]];
-        for (const ptId of route.secuencia) {
-          const pt = pointMap.get(ptId);
-          if (pt) {
-            waypoints.push([pt.latitud, pt.longitud]);
+
+        const addWaypoint = (coord: [number, number]) => {
+          const last = waypoints[waypoints.length - 1];
+          if (!last || last[0] !== coord[0] || last[1] !== coord[1]) {
+            waypoints.push(coord);
+          }
+        };
+
+        if (route.viajes && route.viajes.length > 0 && relleno) {
+          for (const viaje of route.viajes) {
+            for (const ptId of viaje.puntos_visitados) {
+              const pt = pointMap.get(ptId);
+              if (pt) {
+                addWaypoint([pt.latitud, pt.longitud]);
+              }
+            }
+
+            // Cada viaje termina en el relleno sanitario para descargar.
+            addWaypoint([relleno.latitud, relleno.longitud]);
+          }
+        } else {
+          // Compatibilidad con rutas antiguas sin detalle de viajes.
+          for (const ptId of route.secuencia) {
+            const pt = pointMap.get(ptId);
+            if (pt) {
+              addWaypoint([pt.latitud, pt.longitud]);
+            }
+          }
+
+          if (relleno) {
+            addWaypoint([relleno.latitud, relleno.longitud]);
           }
         }
-        waypoints.push([depot.latitud, depot.longitud]);
+
+        // Después de la última descarga, regresar a Maestranza.
+        addWaypoint([depot.latitud, depot.longitud]);
 
         if (followStreets) {
           try {
@@ -180,7 +217,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [routes, points, depot, followStreets]);
+  }, [routes, points, depot, relleno, followStreets]);
 
   // 3. Renderizar marcadores estáticos (depósito, puntos, polilíneas de calles)
   useEffect(() => {
@@ -221,11 +258,41 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       `);
     }
 
+    // Marcador del Relleno Sanitario Municipal (Descarga y Disposición Final)
+    if (relleno) {
+      const rellenoPos: L.LatLngTuple = [relleno.latitud, relleno.longitud];
+      bounds.push(rellenoPos);
+
+      const rellenoIcon = L.divIcon({
+        className: 'custom-relleno-marker',
+        html: `<div style="width: 32px; height: 32px; background: #d97706; border: 2.5px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 14px rgba(217, 119, 6, 0.8); color: white; font-weight: bold; font-size: 13px;">R</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      });
+
+      const rellenoMarker = L.marker(rellenoPos, { icon: rellenoIcon }).addTo(staticGroup);
+      rellenoMarker.bindPopup(`
+        <div style="font-family: inherit; color: #0f172a; min-width: 210px;">
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+            <span style="font-size: 16px;">♻️</span>
+            <b style="color: #d97706; font-size: 13px;">${relleno.nombre}</b>
+          </div>
+          <small style="color: #475569; display: block; margin-bottom: 6px;">${relleno.direccion}</small>
+          <div style="background: #fef3c7; padding: 6px 8px; border-radius: 6px; font-size: 11px; color: #92400e;">
+            <b>Relleno Sanitario / Disposición Final</b><br/>
+            <span>Punto de descarga intermedia y final</span><br/>
+            <span>Tiempo de descarga: <b>${relleno.tiempo_servicio_min || 15} min</b></span><br/>
+            <span style="color: #b45309;">Coord: ${relleno.latitud.toFixed(4)}, ${relleno.longitud.toFixed(4)}</span>
+          </div>
+        </div>
+      `);
+    }
+
     const pointMap = new Map<number, PuntoRecoleccion>();
     points.forEach((p) => pointMap.set(p.id, p));
 
     // Marcadores de los Puntos de Recolección
-    points.forEach((p) => {
+    points.forEach((p, idx) => {
       const pos: L.LatLngTuple = [p.latitud, p.longitud];
       bounds.push(pos);
 
@@ -234,7 +301,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       const ptIcon = L.divIcon({
         className: `custom-point-marker ${isCollected ? 'collected' : ''}`,
         html: `<div style="width: 24px; height: 24px; background: ${isCollected ? '#059669' : p.activo ? '#10b981' : '#64748b'}; border: 2px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.5);">
-          ${isCollected ? '✓' : p.id}
+          ${isCollected ? '✓' : idx + 1}
         </div>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12],
@@ -244,7 +311,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       marker.bindPopup(`
         <div style="font-family: inherit; color: #0f172a; min-width: 190px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-            <b style="font-size: 13px;">#${p.id} ${p.nombre}</b>
+            <b style="font-size: 13px;">${idx + 1}. ${p.nombre}</b>
             <span style="font-size: 10px; font-weight: bold; background: ${isCollected ? '#dcfce7' : '#f1f5f9'}; color: ${isCollected ? '#15803d' : '#475569'}; padding: 2px 6px; border-radius: 4px;">
               ${isCollected ? '✓ RECOLECTADO' : 'PENDIENTE'}
             </span>
@@ -312,7 +379,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     if (bounds.length > 0 && (!simulation || !simulation.isActive)) {
       map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 15 });
     }
-  }, [depot, points, routes, selectedVehicleId, streetGeometries, followStreets]);
+  }, [depot, relleno, points, routes, selectedVehicleId, streetGeometries, followStreets]);
 
   // 4. Lógica de Simulación del Camión de Basura con requestAnimationFrame
   useEffect(() => {
@@ -330,12 +397,15 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       truckMarkerRef.current = null;
       simProgressRef.current = {
         routeIndex: 0,
+        eventIndex: 0,
         distanceAlong: 0,
         lastTime: 0,
         visitedPoints: new Set(),
         currentLoad: 0,
         pauseTimerRemaining: 0,
         isPausedForPickup: false,
+        isPausedForDump: false,
+        lastDumpKg: 0,
         pickupPointId: null,
       };
       return;
@@ -376,31 +446,64 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       cumDistances.push(totalPathDistKm);
     }
 
-    // Asociar cada punto de la secuencia a una distancia aproximada a lo largo del path
-    const stopCheckpoints: { ptId: number; point: PuntoRecoleccion; approxDistanceKm: number }[] = [];
-    targetRoute.secuencia.forEach((ptId) => {
-      const pt = pointMap.get(ptId);
-      if (!pt) return;
+    // Eventos ordenados sobre el recorrido: recolecciones y descargas.
+    type RouteEvent = {
+      type: 'pickup' | 'dump';
+      ptId?: number;
+      point?: PuntoRecoleccion;
+      approxDistanceKm: number;
+    };
+    const routeEvents: RouteEvent[] = [];
+    let searchFromIndex = 0;
 
-      // Buscar el vértice del camino más cercano a este punto
-      let closestIdx = 0;
-      let minD = 999999;
-      for (let j = 0; j < pathCoords.length; j++) {
-        const d = haversineDistanceKm(pt.latitud, pt.longitud, pathCoords[j][0], pathCoords[j][1]);
-        if (d < minD) {
-          minD = d;
+    const addRouteEvent = (
+      type: 'pickup' | 'dump',
+      coord: [number, number],
+      point?: PuntoRecoleccion
+    ) => {
+      let closestIdx = searchFromIndex;
+      let minDistance = Number.POSITIVE_INFINITY;
+
+      for (let j = searchFromIndex; j < pathCoords.length; j++) {
+        const distance = haversineDistanceKm(
+          coord[0], coord[1], pathCoords[j][0], pathCoords[j][1]
+        );
+        if (distance < minDistance) {
+          minDistance = distance;
           closestIdx = j;
         }
       }
-      stopCheckpoints.push({
-        ptId,
-        point: pt,
+
+      routeEvents.push({
+        type,
+        ptId: point?.id,
+        point,
         approxDistanceKm: cumDistances[closestIdx],
       });
-    });
+      searchFromIndex = closestIdx;
+    };
 
-    // Ordenar los checkpoints por distancia creciente
-    stopCheckpoints.sort((a, b) => a.approxDistanceKm - b.approxDistanceKm);
+    if (targetRoute.viajes && targetRoute.viajes.length > 0) {
+      for (const viaje of targetRoute.viajes) {
+        for (const ptId of viaje.puntos_visitados) {
+          const point = pointMap.get(ptId);
+          if (point) {
+            addRouteEvent('pickup', [point.latitud, point.longitud], point);
+          }
+        }
+        if (relleno) {
+          addRouteEvent('dump', [relleno.latitud, relleno.longitud]);
+        }
+      }
+    } else {
+      // Compatibilidad con rutas antiguas sin detalle de viajes.
+      for (const ptId of targetRoute.secuencia) {
+        const point = pointMap.get(ptId);
+        if (point) {
+          addRouteEvent('pickup', [point.latitud, point.longitud], point);
+        }
+      }
+    }
 
     // Crear el marcador del camión de basura si no existe
     const createTruckIcon = (bearing: number, vehicleCode: string) => {
@@ -480,11 +583,13 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         return;
       }
 
-      // Si está en pausa momentánea simulando carga de residuos en un punto
-      if (simProgressRef.current.isPausedForPickup) {
+      // Pausa breve al recolectar residuos o descargar en el vertedero.
+      if (simProgressRef.current.isPausedForPickup || simProgressRef.current.isPausedForDump) {
         simProgressRef.current.pauseTimerRemaining -= dt;
         if (simProgressRef.current.pauseTimerRemaining <= 0) {
           simProgressRef.current.isPausedForPickup = false;
+          simProgressRef.current.isPausedForDump = false;
+          simProgressRef.current.pickupPointId = null;
         } else {
           animFrameIdRef.current = requestAnimationFrame(stepAnimation);
           return;
@@ -499,19 +604,26 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       const currentDist = simProgressRef.current.distanceAlong;
       const progressRatio = Math.min(1, totalPathDistKm > 0 ? currentDist / totalPathDistKm : 1);
 
-      // Comprobar paradas de recolección alcanzadas
-      for (const cp of stopCheckpoints) {
-        if (!simProgressRef.current.visitedPoints.has(cp.ptId)) {
-          // Si el camión llegó o superó la distancia de este checkpoint
-          if (currentDist >= cp.approxDistanceKm - 0.03) {
-            simProgressRef.current.visitedPoints.add(cp.ptId);
-            simProgressRef.current.currentLoad += cp.point.demanda_kg;
-            simProgressRef.current.isPausedForPickup = true;
-            // Pausa breve en el punto para simular recojo (0.8s dividido por la velocidad)
-            simProgressRef.current.pauseTimerRemaining = Math.max(0.2, 0.9 / (simulation.speed || 1));
-            simProgressRef.current.pickupPointId = cp.ptId;
-            break;
-          }
+      // Procesar recolecciones y descargas en el orden de los viajes.
+      const nextEvent = routeEvents[simProgressRef.current.eventIndex];
+
+      if (nextEvent && currentDist >= nextEvent.approxDistanceKm - 0.03) {
+        simProgressRef.current.eventIndex += 1;
+
+        if (nextEvent.type === 'pickup' && nextEvent.point && nextEvent.ptId !== undefined) {
+          simProgressRef.current.visitedPoints.add(nextEvent.ptId);
+          simProgressRef.current.currentLoad += nextEvent.point.demanda_kg;
+          simProgressRef.current.isPausedForPickup = true;
+          simProgressRef.current.isPausedForDump = false;
+          simProgressRef.current.pauseTimerRemaining = Math.max(0.2, 0.9 / (simulation.speed || 1));
+          simProgressRef.current.pickupPointId = nextEvent.ptId;
+        } else if (nextEvent.type === 'dump') {
+          simProgressRef.current.lastDumpKg = simProgressRef.current.currentLoad;
+          simProgressRef.current.currentLoad = 0;
+          simProgressRef.current.isPausedForDump = true;
+          simProgressRef.current.isPausedForPickup = false;
+          simProgressRef.current.pauseTimerRemaining = Math.max(0.4, 1.5 / (simulation.speed || 1));
+          simProgressRef.current.pickupPointId = null;
         }
       }
 
@@ -556,16 +668,20 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
       // Estado descriptivo de la simulación
       let statusText = `Circulando por calles hacia parada`;
-      if (simProgressRef.current.isPausedForPickup && simProgressRef.current.pickupPointId) {
+      if (simProgressRef.current.isPausedForDump) {
+        statusText = `♻️ Descargando ${simProgressRef.current.lastDumpKg.toFixed(1)} kg en el Relleno Sanitario`;
+      } else if (simProgressRef.current.isPausedForPickup && simProgressRef.current.pickupPointId) {
         const pt = pointMap.get(simProgressRef.current.pickupPointId);
         statusText = `🛑 Cargando residuos en #${pt?.id} ${pt?.nombre} (+${pt?.demanda_kg} kg)`;
       } else if (progressRatio >= 0.98) {
         statusText = `🏁 Retornando a Maestranza Yacuiba`;
       } else {
-        // Encontrar siguiente parada
-        const nextStop = stopCheckpoints.find((cp) => !simProgressRef.current.visitedPoints.has(cp.ptId));
-        if (nextStop) {
-          statusText = `En ruta hacia #${nextStop.ptId} ${nextStop.point.nombre}`;
+        // Identificar el siguiente evento del recorrido
+        const nextEvent = routeEvents[simProgressRef.current.eventIndex];
+        if (nextEvent?.type === 'pickup' && nextEvent.point) {
+          statusText = `En ruta hacia #${nextEvent.point.id} ${nextEvent.point.nombre}`;
+        } else if (nextEvent?.type === 'dump') {
+          statusText = `En ruta hacia el Relleno Sanitario para descargar`;
         }
       }
 
@@ -608,7 +724,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         simGroup.removeLayer(traveledPolyline);
       }
     };
-  }, [simulation?.isActive, simulation?.isPaused, simulation?.speed, simulation?.selectedVehicleId, simulation?.followCamera, streetGeometries, routes, points, depot]);
+  }, [simulation?.isActive, simulation?.isPaused, simulation?.speed, simulation?.selectedVehicleId, simulation?.followCamera, streetGeometries, routes, points, depot, relleno]);
 
   return (
     <div className="relative w-full rounded-2xl overflow-hidden border border-slate-800 shadow-2xl bg-slate-950" style={{ height }}>

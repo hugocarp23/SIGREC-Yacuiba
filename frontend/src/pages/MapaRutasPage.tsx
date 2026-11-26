@@ -24,6 +24,7 @@ interface MapaRutasPageProps {
 
 export const MapaRutasPage: React.FC<MapaRutasPageProps> = ({ currentResult }) => {
   const [deposito, setDeposito] = useState<Deposito | null>(null);
+  const [relleno, setRelleno] = useState<Deposito | null>(null);
   const [puntos, setPuntos] = useState<PuntoRecoleccion[]>([]);
   const [rutas, setRutas] = useState<RutaResult[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
@@ -47,12 +48,14 @@ export const MapaRutasPage: React.FC<MapaRutasPageProps> = ({ currentResult }) =
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [dep, pts] = await Promise.all([
-          api.getDeposito(),
+        const [dep, pts, rel] = await Promise.all([
+          api.getGaraje(),
           api.getPuntos(false),
+          api.getRelleno(),
         ]);
         setDeposito(dep);
         setPuntos(pts);
+        setRelleno(rel);
 
         if (currentResult?.rutas && currentResult.rutas.length > 0) {
           setRutas(currentResult.rutas);
@@ -368,6 +371,7 @@ export const MapaRutasPage: React.FC<MapaRutasPageProps> = ({ currentResult }) =
       <div className="shadow-2xl">
         <LeafletMap
           depot={deposito}
+          relleno={relleno}
           points={puntos}
           routes={rutas}
           selectedVehicleId={selectedVehicleId}
@@ -444,7 +448,7 @@ export const MapaRutasPage: React.FC<MapaRutasPageProps> = ({ currentResult }) =
                       return (
                         <div key={sIdx} className="text-slate-300 flex items-center justify-between">
                           <span>
-                            {sIdx + 1}. #{ptId} {pt?.nombre ?? 'Punto'}
+                            {sIdx + 1}. {pt?.nombre ?? 'Punto'}
                           </span>
                           <span className="text-emerald-400 font-bold">{pt?.demanda_kg ?? 0} kg</span>
                         </div>

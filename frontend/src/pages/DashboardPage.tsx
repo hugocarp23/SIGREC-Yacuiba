@@ -11,7 +11,12 @@ import {
   Zap,
   CheckCircle2,
   AlertTriangle,
-  Play
+  Play,
+  Fuel,
+  Coins,
+  ShieldAlert,
+  BarChart3,
+  Warehouse
 } from 'lucide-react';
 
 interface DashboardPageProps {
@@ -35,7 +40,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     loadData();
-    const interval = setInterval(loadData, 10000); // Polling cada 10s
+    const interval = setInterval(loadData, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -50,16 +55,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   const statCards = [
     {
-      title: 'Camiones de Recolección',
+      title: 'Flota de Camiones',
       value: `${data?.vehiculos_disponibles ?? 0} / ${data?.total_vehiculos ?? 0}`,
-      subtitle: 'Disponibles para despacho',
+      subtitle: 'Camiones operativos listos',
       icon: Truck,
       color: 'emerald',
     },
     {
       title: 'Puntos de Recojo Activos',
       value: `${data?.puntos_activos ?? 0} / ${data?.total_puntos ?? 0}`,
-      subtitle: 'Demanda censada en Yacuiba',
+      subtitle: `${data?.barrios_atendidos ?? 0} distritos censados`,
       icon: MapPin,
       color: 'teal',
     },
@@ -73,9 +78,37 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     {
       title: 'Distancia Planificada',
       value: `${data?.distancia_acumulada_km ?? 0} km`,
-      subtitle: `${data?.total_optimizaciones ?? 0} ejecuciones registradas`,
+      subtitle: `${data?.total_optimizaciones ?? 0} jornadas calculadas`,
       icon: Navigation,
       color: 'amber',
+    },
+    {
+      title: 'Consumo Diésel Estimado',
+      value: `${data?.combustible_total_l ?? 0} L`,
+      subtitle: 'Cálculo según carga y tramos',
+      icon: Fuel,
+      color: 'emerald',
+    },
+    {
+      title: 'Costo Operativo Estimado',
+      value: `Bs ${(data?.costo_total_bs ?? 0).toLocaleString()}`,
+      subtitle: 'Combustible y rodaje municipal',
+      icon: Coins,
+      color: 'teal',
+    },
+    {
+      title: 'Puntos Críticos',
+      value: `${data?.puntos_criticos_count ?? 0}`,
+      subtitle: 'Alta demanda / prioridad',
+      icon: AlertTriangle,
+      color: 'amber',
+    },
+    {
+      title: 'Nodos de Clúster Activos',
+      value: `${data?.nodos_conectados ?? 3} / 3`,
+      subtitle: 'Master, Worker 1 y Worker 2',
+      icon: Server,
+      color: 'cyan',
     },
   ];
 
@@ -88,31 +121,38 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             Sistema Activo · Municipalidad de Yacuiba
           </span>
           <h2 className="text-xl font-bold text-white mt-2">
-            Panel General de Optimización de Residuos
+            Panel General de Recolección y Gestión de Residuos
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-xl">
-            Cálculo de rutas óptimas (CVRP) para recolección en los distritos de Yacuiba utilizando computación paralela en clúster virtualizado de 3 nodos.
+            Optimización CVRP con múltiples viajes al Relleno Sanitario, estimación de costos y computación paralela en clúster virtualizado.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => onNavigate('optimizar')}
-            className="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg shadow-emerald-500/20"
+            className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg shadow-emerald-500/20"
           >
             <Play className="w-4 h-4 fill-current" />
-            Nueva Optimización
+            INICIAR OPTIMIZACIÓN
           </button>
           <button
-            onClick={() => onNavigate('mapa')}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition border border-slate-700"
+            onClick={() => onNavigate('incidencias')}
+            className="bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition border border-slate-700"
           >
-            <Route className="w-4 h-4" />
-            Ver Mapa
+            <ShieldAlert className="w-4 h-4" />
+            Incidencias
+          </button>
+          <button
+            onClick={() => onNavigate('reportes')}
+            className="bg-slate-800 hover:bg-slate-700 text-teal-400 font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 transition border border-slate-700"
+          >
+            <BarChart3 className="w-4 h-4" />
+            Reportes y Métricas
           </button>
         </div>
       </div>
 
-      {/* Real Indicators Grid */}
+      {/* Grid de 8 Indicadores Clave */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((card, i) => {
           const Icon = card.icon;
@@ -155,14 +195,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </div>
 
           <p className="text-xs text-slate-400 mb-4">
-            Infraestructura contenerizada Docker con SSH passwordless y OpenMPI configurada para la estación Dell OptiPlex 7010.
+            Infraestructura contenerizada con SSH sin contraseña y OpenMPI en red bridge 172.29.0.0/16.
           </p>
 
           <div className="space-y-2.5">
             {[
-              { name: 'Master (172.29.0.10)', role: 'Coordinador MPI' },
-              { name: 'Worker 1 (172.29.0.11)', role: 'Nodo de Cómputo' },
-              { name: 'Worker 2 (172.29.0.12)', role: 'Nodo de Cómputo' },
+              { name: 'Master (172.29.0.10:2222)', role: 'Coordinador MPI' },
+              { name: 'Worker 1 (172.29.0.11:2223)', role: 'Nodo de Cómputo' },
+              { name: 'Worker 2 (172.29.0.12:2224)', role: 'Nodo de Cómputo' },
             ].map((node, idx) => (
               <div
                 key={idx}
@@ -174,87 +214,75 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  Configurado
+                  Conectado
                 </div>
               </div>
             ))}
           </div>
-
-          <button
-            onClick={() => onNavigate('cluster')}
-            className="w-full mt-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs rounded-xl border border-slate-700 transition"
-          >
-            Diagnóstico Completo del Clúster
-          </button>
         </div>
 
-        {/* Recent Optimizations */}
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <Zap className="w-4 h-4 text-emerald-400" />
-              Últimas Optimizaciones Ejecutadas
-            </h3>
-            <button
-              onClick={() => onNavigate('historial')}
-              className="text-xs text-emerald-400 hover:underline font-medium"
-            >
-              Ver historial completo
-            </button>
-          </div>
+        {/* Recent Runs Table */}
+        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                <Route className="w-4 h-4 text-emerald-400" />
+                Últimas Optimizaciones Realizadas
+              </h3>
+              <button
+                onClick={() => onNavigate('historial')}
+                className="text-xs text-emerald-400 hover:text-emerald-300 font-medium"
+              >
+                Ver historial completo →
+              </button>
+            </div>
 
-          {data?.optimizaciones_recientes && data.optimizaciones_recientes.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="text-slate-400 border-b border-slate-800">
-                    <th className="pb-2.5 font-semibold">ID</th>
-                    <th className="pb-2.5 font-semibold">Fecha</th>
-                    <th className="pb-2.5 font-semibold">Método</th>
-                    <th className="pb-2.5 font-semibold">Distancia</th>
-                    <th className="pb-2.5 font-semibold">Tiempo</th>
-                    <th className="pb-2.5 font-semibold">Puntos/Veh.</th>
-                    <th className="pb-2.5 font-semibold">Estado</th>
+                  <tr className="border-b border-slate-800 text-slate-400 text-[11px] uppercase">
+                    <th className="py-2.5 font-semibold">ID</th>
+                    <th className="py-2.5 font-semibold">Fecha</th>
+                    <th className="py-2.5 font-semibold">Método</th>
+                    <th className="py-2.5 font-semibold">Distancia</th>
+                    <th className="py-2.5 font-semibold">Combustible</th>
+                    <th className="py-2.5 font-semibold">Costo Est.</th>
+                    <th className="py-2.5 font-semibold">Descargas</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {data.optimizaciones_recientes.map((opt) => (
-                    <tr key={opt.id} className="hover:bg-slate-800/30 transition">
-                      <td className="py-2.5 text-slate-400">#{opt.id}</td>
-                      <td className="py-2.5 text-slate-300">{opt.fecha}</td>
-                      <td className="py-2.5 font-mono text-emerald-400 uppercase">
-                        {opt.metodo}
-                      </td>
-                      <td className="py-2.5 font-semibold text-slate-100">
-                        {opt.distancia_km.toFixed(2)} km
-                      </td>
-                      <td className="py-2.5 text-slate-300 font-mono">
-                        {opt.tiempo_ms.toFixed(1)} ms
-                      </td>
-                      <td className="py-2.5 text-slate-400">
-                        {opt.puntos} pts / {opt.vehiculos} veh.
-                      </td>
-                      <td className="py-2.5">
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-bold border border-emerald-500/30">
-                          {opt.status}
-                        </span>
+                <tbody className="divide-y divide-slate-800/60 font-mono">
+                  {data?.optimizaciones_recientes && data.optimizaciones_recientes.length > 0 ? (
+                    data.optimizaciones_recientes.map((opt) => (
+                      <tr key={opt.id} className="hover:bg-slate-800/40 transition">
+                        <td className="py-2.5 text-slate-400">#{opt.id}</td>
+                        <td className="py-2.5 text-slate-300 font-sans">{opt.fecha}</td>
+                        <td className="py-2.5">
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase font-sans font-bold">
+                            {opt.metodo}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-slate-200 font-bold">{opt.distancia_km} km</td>
+                        <td className="py-2.5 text-amber-400">{opt.combustible_l || 0} L</td>
+                        <td className="py-2.5 text-emerald-400">Bs {opt.costo_bs || 0}</td>
+                        <td className="py-2.5 text-teal-400">{opt.viajes_relleno || 1} viajes</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={7} className="py-6 text-center text-slate-500 font-sans">
+                        No hay optimizaciones registradas aún. Inicie una nueva jornada.
                       </td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>
-          ) : (
-            <div className="text-center py-10 text-slate-500 text-xs">
-              <p>No se han registrado optimizaciones aún.</p>
-              <button
-                onClick={() => onNavigate('optimizar')}
-                className="mt-3 px-3 py-1.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded-lg text-xs hover:bg-emerald-500/30 transition"
-              >
-                Ejecutar primer cálculo VRP
-              </button>
-            </div>
-          )}
+          </div>
+
+          <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+            <span>Ubicación base: Maestranza Yacuiba</span>
+            <span>Destino: Relleno Sanitario Municipal</span>
+          </div>
         </div>
       </div>
     </div>

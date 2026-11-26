@@ -151,6 +151,8 @@ export const api = {
     busqueda_local: boolean;
     num_hilos: number;
     num_procesos: number;
+    precio_diesel_bs?: number;
+    hora_inicio?: string;
   }) {
     return request<OptimizarResult>('/optimizar', {
       method: 'POST',
@@ -158,12 +160,43 @@ export const api = {
     });
   },
 
-  async getHistorial() {
-    return request<any[]>('/optimizar/historial');
+  async getHistorial(params?: {
+    page?: number;
+    limit?: number;
+    metodo?: string;
+    algoritmo?: string;
+    fecha_desde?: string;
+    fecha_hasta?: string;
+    estado?: string;
+    busqueda?: string;
+    order_by?: string;
+    order_dir?: string;
+  }) {
+    let url = '/optimizar/historial';
+    if (params) {
+      const q = new URLSearchParams();
+      if (params.page !== undefined) q.append('page', params.page.toString());
+      if (params.limit !== undefined) q.append('limit', params.limit.toString());
+      if (params.metodo) q.append('metodo', params.metodo);
+      if (params.algoritmo) q.append('algoritmo', params.algoritmo);
+      if (params.fecha_desde) q.append('fecha_desde', params.fecha_desde);
+      if (params.fecha_hasta) q.append('fecha_hasta', params.fecha_hasta);
+      if (params.estado) q.append('estado', params.estado);
+      if (params.busqueda) q.append('busqueda', params.busqueda);
+      if (params.order_by) q.append('order_by', params.order_by);
+      if (params.order_dir) q.append('order_dir', params.order_dir);
+      const qs = q.toString();
+      if (qs) url += `?${qs}`;
+    }
+    return request<any>(url);
   },
 
   async getDetalleOptimizacion(id: number) {
-    return request<any>(`/optimizar/historial/${id}`);
+    return request<OptimizarResult>(`/optimizar/historial/${id}`);
+  },
+
+  async getMetricasReportes() {
+    return request<any>('/optimizar/reportes/metricas');
   },
 
   // Benchmark
@@ -183,6 +216,55 @@ export const api = {
 
   async getResultadosBenchmark() {
     return request<any[]>('/benchmark/resultados');
+  },
+
+  // Ubicaciones Operativas (Garaje y Relleno Sanitario)
+  async getUbicaciones() {
+    return request<Deposito[]>('/deposito/todos');
+  },
+
+  async getGaraje() {
+    return request<Deposito>('/deposito/garaje');
+  },
+
+  async getRelleno() {
+    return request<Deposito>('/deposito/relleno');
+  },
+
+  async updateUbicacion(id: number, data: Partial<Deposito>) {
+    return request<Deposito>(`/deposito/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Incidencias
+  async getIncidencias(soloActivas = false) {
+    return request<any[]>(`/incidencias?solo_activas=${soloActivas}`);
+  },
+
+  async createIncidencia(data: any) {
+    return request<any>('/incidencias', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async updateIncidencia(id: number, data: any) {
+    return request<any>(`/incidencias/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async deleteIncidencia(id: number) {
+    return request<{ mensaje: string }>(`/incidencias/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getHistorialDescargas() {
+    return request<any[]>('/optimizar/historial-descargas');
   },
 
   // Clúster

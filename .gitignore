@@ -83,3 +83,8 @@ vgcore.*
 # Archivos locales que no deben publicarse
 /infrastructure/ssh/
 /not
+
+# Respaldos temporales locales
+*.backup
+*.backup.*
+frontend/dist.backup*/

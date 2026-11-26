@@ -3,9 +3,6 @@ import { api } from '../api/client';
 import { Deposito, PuntoRecoleccion, Vehiculo, OptimizarResult } from '../types';
 import {
   Play,
-  Cpu,
-  Server,
-  Zap,
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
@@ -13,29 +10,46 @@ import {
   Truck,
   MapPin,
   Clock,
-  Layers
+  Warehouse,
+  Trash2,
+  Fuel,
+  Coins,
+  TrendingDown,
+  Layers,
+  ChevronDown,
+  ChevronUp,
+  History,
+  FileText
 } from 'lucide-react';
 
 interface OptimizarPageProps {
   onOptimized: (resultado: OptimizarResult) => void;
   onNavigateToMap: () => void;
+  onNavigateToHistorial?: () => void;
 }
 
 export const OptimizarPage: React.FC<OptimizarPageProps> = ({
   onOptimized,
   onNavigateToMap,
+  onNavigateToHistorial,
 }) => {
   const [puntos, setPuntos] = useState<PuntoRecoleccion[]>([]);
   const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
-  const [deposito, setDeposito] = useState<Deposito | null>(null);
+  const [garaje, setGaraje] = useState<Deposito | null>(null);
+  const [relleno, setRelleno] = useState<Deposito | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Selecciones
   const [selectedPuntoIds, setSelectedPuntoIds] = useState<number[]>([]);
   const [selectedVehiculoIds, setSelectedVehiculoIds] = useState<number[]>([]);
 
-  // Parámetros de ejecución
-  const [metodo, setMetodo] = useState<'sequential' | 'openmp' | 'mpi' | 'hybrid'>('openmp');
+  // Parámetros de la Jornada
+  const [horaInicio, setHoraInicio] = useState('06:00');
+  const [precioDiesel, setPrecioDiesel] = useState(3.74);
+
+  // Parámetros avanzados plegables
+  const [mostrarAvanzado, setMostrarAvanzado] = useState(false);
+  const [metodo, setMetodo] = useState<'sequential' | 'openmp' | 'mpi' | 'hybrid'>('hybrid');
   const [semilla, setSemilla] = useState(42);
   const [iteraciones, setIteraciones] = useState(2000);
   const [busquedaLocal, setBusquedaLocal] = useState(true);
@@ -51,14 +65,16 @@ export const OptimizarPage: React.FC<OptimizarPageProps> = ({
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [pts, vecs, dep] = await Promise.all([
+        const [pts, vecs, gRes, rRes] = await Promise.all([
           api.getPuntos(true),
           api.getVehiculos(true),
-          api.getDeposito(),
+          api.getGaraje(),
+          api.getRelleno(),
         ]);
         setPuntos(pts);
         setVehiculos(vecs);
-        setDeposito(dep);
+        setGaraje(gRes);
+        setRelleno(rRes);
         setSelectedPuntoIds(pts.map((p) => p.id));
         setSelectedVehiculoIds(vecs.map((v) => v.id));
       } catch (err: any) {
@@ -77,8 +93,6 @@ export const OptimizarPage: React.FC<OptimizarPageProps> = ({
   const totalCapacidadSeleccionada = vehiculos
     .filter((v) => selectedVehiculoIds.includes(v.id))
     .reduce((acc, v) => acc + v.capacidad_kg, 0);
-
-  const esEscenarioFactible = totalDemandaSeleccionada <= totalCapacidadSeleccionada;
 
   const handleEjecutar = async () => {
     if (selectedPuntoIds.length === 0) {
@@ -104,6 +118,8 @@ export const OptimizarPage: React.FC<OptimizarPageProps> = ({
         busqueda_local: busquedaLocal,
         num_hilos: numHilos,
         num_procesos: numProcesos,
+        precio_diesel_bs: precioDiesel,
+        hora_inicio: horaInicio,
       });
 
       setResultado(res);
@@ -119,402 +135,448 @@ export const OptimizarPage: React.FC<OptimizarPageProps> = ({
     return (
       <div className="flex items-center justify-center h-96 text-slate-400 text-xs">
         <span className="w-5 h-5 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mr-3"></span>
-        Cargando parámetros de ruteo...
+        Cargando parámetros de jornada y flota municipal...
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-white">
-          Motor de Optimización de Rutas CVRP
-        </h2>
-        <p className="text-xs text-slate-400 mt-0.5">
-          Configuración algorítmica y ejecución en arquitecturas Secuencial, OpenMP, OpenMPI e Híbrida.
-        </p>
+      {/* Cabecera y Botón Principal */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+              Planificación Operativa Diaria
+            </span>
+          </div>
+          <h2 className="text-xl font-bold text-white mt-1">
+            Optimización de Rutas de Recolección en Yacuiba
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Salida de Maestranza Municipal, visitas a puntos, descargas intermedias en Relleno Sanitario y retorno al garaje.
+          </p>
+        </div>
+
+        <div>
+          <button
+            onClick={handleEjecutar}
+            disabled={ejecutando}
+            className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition shadow-lg shadow-emerald-500/25 disabled:opacity-50"
+          >
+            {ejecutando ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                Calculando Rutas Óptimas...
+              </>
+            ) : (
+              <>
+                <Play className="w-5 h-5 fill-current" />
+                INICIAR OPTIMIZACIÓN
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {errorMsg && (
-        <div className="p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-400 flex items-center justify-between">
+        <div className="p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300 flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" /> {errorMsg}
+            <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+            {errorMsg}
           </span>
-          <button onClick={() => setErrorMsg(null)} className="text-slate-400 hover:text-white">
-            ✕
-          </button>
+          <button onClick={() => setErrorMsg(null)} className="text-slate-400 hover:text-white">✕</button>
         </div>
       )}
 
-      {/* Grid: Configuración a la izquierda, Resumen a la derecha */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-5">
-          {/* 1. Selección de Método de Computación */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 mb-3">
-              <Cpu className="w-4 h-4 text-emerald-400" />
-              1. Seleccionar Arquitectura y Paradigma de Cómputo
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[
-                {
-                  id: 'sequential',
-                  nombre: 'Secuencial (Referencia T1)',
-                  desc: 'Ejecución mono-hilo para medición de línea base y speedup.',
-                  icon: Clock,
-                  badge: '1 Core',
-                },
-                {
-                  id: 'openmp',
-                  nombre: 'OpenMP (Memoria Compartida)',
-                  desc: 'Paralelismo multi-hilo en la CPU local con partición de iteraciones.',
-                  icon: Cpu,
-                  badge: `${numHilos} Hilos`,
-                },
-                {
-                  id: 'mpi',
-                  nombre: 'OpenMPI (Memoria Distribuida)',
-                  desc: 'Distribución en clúster Docker de 3 nodos (Master + 2 Workers).',
-                  icon: Server,
-                  badge: `${numProcesos} Procesos`,
-                },
-                {
-                  id: 'hybrid',
-                  nombre: 'Híbrido (MPI + OpenMP)',
-                  desc: 'Distribución entre nodos con procesamiento multihilo interno.',
-                  icon: Layers,
-                  badge: `${numProcesos * numHilos} P Cores`,
-                },
-              ].map((m) => {
-                const isSelected = metodo === m.id;
-                const Icon = m.icon;
-                return (
-                  <div
-                    key={m.id}
-                    onClick={() => setMetodo(m.id as any)}
-                    className={`cursor-pointer p-4 rounded-xl border transition-all ${
-                      isSelected
-                        ? 'bg-emerald-500/10 border-emerald-500 text-white shadow-lg shadow-emerald-500/10'
-                        : 'bg-slate-800/40 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <Icon className={`w-4 h-4 ${isSelected ? 'text-emerald-400' : 'text-slate-400'}`} />
-                        <span className="text-xs font-bold">{m.nombre}</span>
-                      </div>
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${
-                        isSelected ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'
-                      }`}>
-                        {m.badge}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">{m.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
+      {/* Ubicaciones Clave: Garaje vs Relleno Sanitario */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 flex-shrink-0">
+            <Warehouse className="w-5 h-5" />
           </div>
-
-          {/* 2. Parámetros del Algoritmo Heurístico */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 mb-4">
-              <Settings className="w-4 h-4 text-emerald-400" />
-              2. Parámetros de la Metaheurística Multi-Start
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Iteraciones / Reinicios
-                </label>
-                <input
-                  type="number"
-                  min="50"
-                  max="50000"
-                  step="100"
-                  value={iteraciones}
-                  onChange={(e) => setIteraciones(parseInt(e.target.value) || 1000)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500"
-                />
-                <p className="text-[10px] text-slate-500 mt-1">Candidatos a evaluar</p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Semilla Pseudoaleatoria
-                </label>
-                <input
-                  type="number"
-                  value={semilla}
-                  onChange={(e) => setSemilla(parseInt(e.target.value) || 42)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500"
-                />
-                <p className="text-[10px] text-slate-500 mt-1">Garantiza reproducibilidad</p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Búsqueda Local 2-Opt
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setBusquedaLocal(!busquedaLocal)}
-                  className={`w-full py-2 px-3 rounded-xl text-xs font-semibold border transition ${
-                    busquedaLocal
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                      : 'bg-slate-800 text-slate-400 border-slate-700'
-                  }`}
-                >
-                  {busquedaLocal ? '✅ Activada (2-Opt)' : '❌ Desactivada'}
-                </button>
-                <p className="text-[10px] text-slate-500 mt-1">Elimina cruces de ruta</p>
-              </div>
-            </div>
-
-            {/* Configuración de Hilos y Procesos según método */}
-            {(metodo === 'openmp' || metodo === 'hybrid') && (
-              <div className="mt-4 pt-4 border-t border-slate-800/80">
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Hilos OpenMP por Proceso: <span className="text-emerald-400 font-mono">{numHilos}</span>
-                </label>
-                <input
-                  type="range"
-                  min="1"
-                  max="8"
-                  value={numHilos}
-                  onChange={(e) => setNumHilos(parseInt(e.target.value))}
-                  className="w-full accent-emerald-500 cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                  <span>1 Hilo</span>
-                  <span>2 Hilos</span>
-                  <span>4 Hilos</span>
-                  <span>8 Hilos</span>
-                </div>
-              </div>
-            )}
-
-            {(metodo === 'mpi' || metodo === 'hybrid') && (
-              <div className="mt-4 pt-4 border-t border-slate-800/80">
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Procesos OpenMPI Distribuidos: <span className="text-cyan-400 font-mono">{numProcesos}</span>
-                </label>
-                <input
-                  type="range"
-                  min="1"
-                  max="6"
-                  value={numProcesos}
-                  onChange={(e) => setNumProcesos(parseInt(e.target.value))}
-                  className="w-full accent-cyan-500 cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                  <span>1 Proceso</span>
-                  <span>3 Nodos Clúster</span>
-                  <span>6 Procesos</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 3. Selección de Puntos y Camiones */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-400" />
-                3. Puntos de Recolección a Optimizar ({selectedPuntoIds.length}/{puntos.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedPuntoIds(
-                    selectedPuntoIds.length === puntos.length ? [] : puntos.map((p) => p.id)
-                  )
-                }
-                className="text-[11px] text-emerald-400 hover:underline font-medium"
-              >
-                {selectedPuntoIds.length === puntos.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
-              </button>
-            </div>
-
-            <div className="max-h-48 overflow-y-auto space-y-1.5 pr-2">
-              {puntos.map((p) => {
-                const checked = selectedPuntoIds.includes(p.id);
-                return (
-                  <label
-                    key={p.id}
-                    className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer border transition ${
-                      checked
-                        ? 'bg-slate-800/60 border-slate-700 text-slate-200'
-                        : 'bg-slate-950/40 border-slate-900 text-slate-500'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => {
-                          if (checked) {
-                            setSelectedPuntoIds(selectedPuntoIds.filter((id) => id !== p.id));
-                          } else {
-                            setSelectedPuntoIds([...selectedPuntoIds, p.id]);
-                          }
-                        }}
-                        className="rounded border-slate-700 text-emerald-500 focus:ring-0"
-                      />
-                      <span>
-                        #{p.id} - {p.nombre} ({p.sector})
-                      </span>
-                    </div>
-                    <span className="font-mono text-emerald-400 font-bold">{p.demanda_kg} kg</span>
-                  </label>
-                );
-              })}
-            </div>
+          <div className="flex-1">
+            <p className="text-[10px] uppercase font-bold text-blue-400 tracking-wider">Garaje de Origen y Retorno</p>
+            <p className="text-xs font-bold text-white mt-0.5">{garaje?.nombre || 'Maestranza Municipal'}</p>
+            <p className="text-[11px] text-slate-400">{garaje?.direccion}</p>
           </div>
         </div>
 
-        {/* Panel Lateral: Factibilidad y Botón de Ejecución */}
-        <div className="space-y-5">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Verificación de Factibilidad
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0">
+            <Trash2 className="w-5 h-5" />
+          </div>
+          <div className="flex-1">
+            <p className="text-[10px] uppercase font-bold text-amber-400 tracking-wider">Lugar de Descarga / Disposición Final</p>
+            <p className="text-xs font-bold text-white mt-0.5">{relleno?.nombre || 'Relleno Sanitario Municipal'}</p>
+            <p className="text-[11px] text-slate-400">{relleno?.direccion}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Configuración de Jornada y Selección */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Camiones */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 className="text-xs font-bold text-white flex items-center gap-2">
+              <Truck className="w-4 h-4 text-emerald-400" />
+              Camiones Disponibles ({selectedVehiculoIds.length}/{vehiculos.length})
             </h3>
-
-            <div className="space-y-3">
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-400">Demanda Seleccionada:</span>
-                  <span className="font-mono font-bold text-slate-100">
-                    {totalDemandaSeleccionada.toLocaleString()} kg
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs mb-2">
-                  <span className="text-slate-400">Capacidad Total Flota:</span>
-                  <span className="font-mono font-bold text-slate-100">
-                    {totalCapacidadSeleccionada.toLocaleString()} kg
-                  </span>
-                </div>
-
-                {/* Progress bar de carga */}
-                <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full transition-all ${
-                      esEscenarioFactible ? 'bg-emerald-500' : 'bg-red-500'
-                    }`}
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        (totalDemandaSeleccionada / Math.max(1, totalCapacidadSeleccionada)) * 100
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div
-                className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
-                  esEscenarioFactible
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                    : 'bg-red-500/10 border-red-500/30 text-red-400'
-                }`}
-              >
-                {esEscenarioFactible ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Escenario Factible: Capacidad suficiente para cubrir la demanda.</span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>Escenario Infactible: La demanda excede la capacidad de la flota.</span>
-                  </>
-                )}
-              </div>
-            </div>
-
             <button
-              onClick={handleEjecutar}
-              disabled={ejecutando || !esEscenarioFactible || selectedPuntoIds.length === 0}
-              className="w-full mt-4 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-bold text-xs py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-xl shadow-emerald-500/20"
+              onClick={() =>
+                setSelectedVehiculoIds(
+                  selectedVehiculoIds.length === vehiculos.length ? [] : vehiculos.map((v) => v.id)
+                )
+              }
+              className="text-[11px] text-emerald-400 hover:underline font-medium"
             >
-              {ejecutando ? (
-                <span className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                  Optimizando con {metodo.toUpperCase()}...
-                </span>
-              ) : (
-                <>
-                  <Play className="w-4 h-4 fill-current" />
-                  Ejecutar Optimización VRP
-                </>
-              )}
+              {selectedVehiculoIds.length === vehiculos.length ? 'Deseleccionar' : 'Todos'}
             </button>
           </div>
 
-          {/* Resultado de la Ejecución */}
-          {resultado && (
-            <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                  Resultado del Cálculo
-                </span>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded font-mono font-bold">
-                  {resultado.status}
-                </span>
-              </div>
+          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            {vehiculos.map((v) => {
+              const checked = selectedVehiculoIds.includes(v.id);
+              return (
+                <label
+                  key={v.id}
+                  className={`flex items-center justify-between p-2 rounded-xl text-xs cursor-pointer border transition ${
+                    checked
+                      ? 'bg-slate-800/60 border-slate-700 text-slate-200'
+                      : 'bg-slate-950/40 border-slate-900 text-slate-500'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        if (checked) {
+                          setSelectedVehiculoIds(selectedVehiculoIds.filter((id) => id !== v.id));
+                        } else {
+                          setSelectedVehiculoIds([...selectedVehiculoIds, v.id]);
+                        }
+                      }}
+                      className="rounded border-slate-700 text-emerald-500 focus:ring-0"
+                    />
+                    <span className="font-semibold">{v.codigo}</span>
+                    <span className="text-slate-400 text-[11px]">({v.nombre})</span>
+                  </div>
+                  <span className="font-mono text-emerald-400 font-bold">{v.capacidad_kg} kg</span>
+                </label>
+              );
+            })}
+          </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 bg-slate-800/60 rounded-xl">
-                  <p className="text-slate-400">Distancia Total:</p>
-                  <p className="text-lg font-bold text-white font-mono mt-0.5">
-                    {resultado.distancia_total_km.toFixed(2)} km
-                  </p>
-                </div>
-                <div className="p-3 bg-slate-800/60 rounded-xl">
-                  <p className="text-slate-400">Tiempo de Cómputo:</p>
-                  <p className="text-lg font-bold text-emerald-400 font-mono mt-0.5">
-                    {resultado.tiempo_ms.toFixed(1)} ms
-                  </p>
-                </div>
-              </div>
+          <div className="pt-2 border-t border-slate-800 text-[11px] flex justify-between text-slate-400">
+            <span>Capacidad Total Flota:</span>
+            <span className="font-mono font-bold text-emerald-400">{totalCapacidadSeleccionada} kg</span>
+          </div>
+        </div>
 
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-300">
-                  Rutas Generadas ({resultado.rutas.length} camiones):
-                </p>
-                <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                  {resultado.rutas.map((r, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2.5 bg-slate-800/40 rounded-lg text-xs border border-slate-800 flex items-center justify-between"
+        {/* Puntos de Recolección */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 className="text-xs font-bold text-white flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-emerald-400" />
+              Puntos a Atender ({selectedPuntoIds.length}/{puntos.length})
+            </h3>
+            <button
+              onClick={() =>
+                setSelectedPuntoIds(
+                  selectedPuntoIds.length === puntos.length ? [] : puntos.map((p) => p.id)
+                )
+              }
+              className="text-[11px] text-emerald-400 hover:underline font-medium"
+            >
+              {selectedPuntoIds.length === puntos.length ? 'Deseleccionar' : 'Todos'}
+            </button>
+          </div>
+
+          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            {puntos.map((p, index) => {
+              const checked = selectedPuntoIds.includes(p.id);
+              return (
+                <label
+                  key={p.id}
+                  className={`flex items-center justify-between p-2 rounded-xl text-xs cursor-pointer border transition ${
+                    checked
+                      ? 'bg-slate-800/60 border-slate-700 text-slate-200'
+                      : 'bg-slate-950/40 border-slate-900 text-slate-500'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        if (checked) {
+                          setSelectedPuntoIds(selectedPuntoIds.filter((id) => id !== p.id));
+                        } else {
+                          setSelectedPuntoIds([...selectedPuntoIds, p.id]);
+                        }
+                      }}
+                      className="rounded border-slate-700 text-emerald-500 focus:ring-0"
+                    />
+                    <span className="truncate max-w-[140px] text-slate-300">
+                      {index + 1}. {p.nombre}
+                    </span>
+                  </div>
+                  <span className="font-mono text-emerald-400 font-bold">{p.demanda_kg} kg</span>
+                </label>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 border-t border-slate-800 text-[11px] flex justify-between text-slate-400">
+            <span>Demanda Total Residuos:</span>
+            <span className="font-mono font-bold text-amber-400">{totalDemandaSeleccionada} kg</span>
+          </div>
+        </div>
+
+        {/* Parámetros Operativos de la Jornada */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+          <div className="pb-2 border-b border-slate-800">
+            <h3 className="text-xs font-bold text-white flex items-center gap-2">
+              <Clock className="w-4 h-4 text-emerald-400" />
+              Parámetros de Operación
+            </h3>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Hora de Salida de Maestranza</label>
+              <input
+                type="text"
+                value={horaInicio}
+                onChange={(e) => setHoraInicio(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-emerald-500 font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Precio Diésel (Bs / Litro)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={precioDiesel}
+                onChange={(e) => setPrecioDiesel(parseFloat(e.target.value))}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-emerald-500 font-mono"
+              />
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setMostrarAvanzado(!mostrarAvanzado)}
+                className="text-[11px] text-slate-400 hover:text-emerald-400 flex items-center gap-1 font-medium transition"
+              >
+                {mostrarAvanzado ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                {mostrarAvanzado ? 'Ocultar Opciones de Clúster' : 'Opciones Avanzadas de Clúster'}
+              </button>
+
+              {mostrarAvanzado && (
+                <div className="mt-2.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 text-[11px]">
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">Modo de Cómputo</label>
+                    <select
+                      value={metodo}
+                      onChange={(e) => setMetodo(e.target.value as any)}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-[11px] outline-none"
                     >
-                      <div>
-                        <p className="font-bold text-slate-200">{r.vehiculo_codigo}</p>
-                        <p className="text-[10px] text-slate-400">
-                          {r.secuencia.length} paradas · {r.carga_kg} / {r.capacidad_kg} kg
-                        </p>
-                      </div>
-                      <span className="font-mono text-emerald-400 font-semibold">
-                        {r.distancia_km.toFixed(2)} km
-                      </span>
+                      <option value="hybrid">Híbrido (MPI + OpenMP 12 Hilos)</option>
+                      <option value="mpi">OpenMPI (3 Nodos Virtuales)</option>
+                      <option value="openmp">OpenMP (Multi-hilo Local)</option>
+                      <option value="sequential">Secuencial de Referencia</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Iteraciones</label>
+                      <input
+                        type="number"
+                        value={iteraciones}
+                        onChange={(e) => setIteraciones(parseInt(e.target.value))}
+                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-[11px] font-mono outline-none"
+                      />
                     </div>
-                  ))}
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Hilos OMP</label>
+                      <input
+                        type="number"
+                        value={numHilos}
+                        onChange={(e) => setNumHilos(parseInt(e.target.value))}
+                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-[11px] font-mono outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
+      {/* Resultados de la Solución Calculada */}
+      {resultado && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                <h3 className="text-base font-bold text-white">
+                  Solución Operativa Factible Generada
+                </h3>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Calculada con algoritmo <b>{resultado.metodo.toUpperCase()}</b> en {resultado.tiempo_ms} ms.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {resultado.id && (
+                <button
+                  onClick={() => window.open(`/api/optimizar/historial/${resultado.id}/pdf`, '_blank')}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-bold transition"
+                  title="Descargar informe PDF de esta optimización"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  PDF
+                </button>
+              )}
+              {onNavigateToHistorial && (
+                <button
+                  onClick={onNavigateToHistorial}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition"
+                >
+                  <History className="w-3.5 h-3.5 text-emerald-400" />
+                  Ver Historial
+                </button>
+              )}
               <button
                 onClick={onNavigateToMap}
-                className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 font-semibold text-xs rounded-xl flex items-center justify-center gap-2 border border-emerald-500/30 transition"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold hover:bg-emerald-500/20 transition"
               >
-                <span>Ver Rutas en Mapa Geográfico</span>
+                Ver en Mapa
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-          )}
+          </div>
+
+          {/* Tarjetas de Métricas de Costos y Combustible */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+              <p className="text-[11px] text-slate-400">Distancia Total Recorrida</p>
+              <p className="text-lg font-bold text-white font-mono mt-0.5">
+                {resultado.distancia_total_km} <span className="text-xs text-slate-400">km</span>
+              </p>
+              <p className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1">
+                <TrendingDown className="w-3 h-3" /> Ahorro: {resultado.distancia_ahorrada_km} km
+              </p>
+            </div>
+
+            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+              <p className="text-[11px] text-slate-400 flex items-center gap-1">
+                <Fuel className="w-3 h-3 text-amber-400" /> Combustible Estimado
+              </p>
+              <p className="text-lg font-bold text-amber-400 font-mono mt-0.5">
+                {resultado.combustible_estimado_l} <span className="text-xs text-slate-400">L</span>
+              </p>
+              <p className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1">
+                <TrendingDown className="w-3 h-3" /> Ahorro: {resultado.combustible_ahorrado_l} L
+              </p>
+            </div>
+
+            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+              <p className="text-[11px] text-slate-400 flex items-center gap-1">
+                <Coins className="w-3 h-3 text-emerald-400" /> Costo de Combustible
+              </p>
+              <p className="text-lg font-bold text-emerald-400 font-mono mt-0.5">
+                Bs {resultado.costo_total_estimado_bs}
+              </p>
+              <p className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1">
+                <TrendingDown className="w-3 h-3" /> Ahorro en combustible: Bs {resultado.costo_ahorrado_bs}
+              </p>
+            </div>
+
+            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+              <p className="text-[11px] text-slate-400 flex items-center gap-1">
+                <Trash2 className="w-3 h-3 text-teal-400" /> Descargas en Relleno
+              </p>
+              <p className="text-lg font-bold text-teal-400 font-mono mt-0.5">
+                {resultado.total_viajes_relleno} <span className="text-xs text-slate-400">viajes</span>
+              </p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                15 min por descarga
+              </p>
+            </div>
+          </div>
+
+          {/* Rutas por Camión */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+              Asignación de Rutas y Horarios por Vehículo
+            </h4>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {resultado.rutas.map((r) => (
+                <div
+                  key={r.vehiculo_id}
+                  className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <Truck className="w-4 h-4 text-emerald-400" />
+                      <span className="text-xs font-bold text-white">{r.vehiculo_codigo}</span>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-emerald-400">
+                      {r.carga_kg} / {r.capacidad_kg} kg
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-400 font-mono">
+                    <div>
+                      <span>Recorrido:</span>
+                      <p className="font-bold text-white">{r.distancia_km} km</p>
+                    </div>
+                    <div>
+                      <span>Tiempo Estimado:</span>
+                      <p className="font-bold text-white">{r.tiempo_total_min} min</p>
+                    </div>
+                    <div>
+                      <span>Combustible:</span>
+                      <p className="font-bold text-white">{r.combustible_l} L</p>
+                    </div>
+                  </div>
+
+                  {r.viajes && r.viajes.length > 0 && (
+                    <div className="space-y-1.5 pt-2 border-t border-slate-800/80 text-[11px]">
+                      <p className="text-[10px] uppercase font-bold text-slate-400">Desglose de Viajes y Descargas:</p>
+                      {r.viajes.map((v) => (
+                        <div key={v.numero_viaje} className="bg-slate-900/80 p-2 rounded-lg border border-slate-800/80 flex items-center justify-between">
+                          <div>
+                            <span className="text-slate-300 font-semibold">Viaje #{v.numero_viaje}: </span>
+                            <span className="text-slate-400">{v.puntos_visitados.length} paradas</span>
+                            <span className="text-slate-500"> → Descarga en {v.destino_descarga}</span>
+                          </div>
+                          <div className="text-right font-mono">
+                            <span className="text-emerald-400 font-bold">{v.carga_recolectada_kg} kg</span>
+                            {v.hora_descarga_estimada && (
+                              <p className="text-[10px] text-slate-400">Hora: {v.hora_descarga_estimada}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

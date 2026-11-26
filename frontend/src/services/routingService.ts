@@ -47,9 +47,57 @@ export async function getStreetRoute(
         const data = await response.json();
         if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
           const rawCoords: [number, number][] = data.routes[0].geometry.coordinates;
-          // OSRM devuelve [lon, lat], convertimos a [lat, lon] para Leaflet
-          const leafletCoords: [number, number][] = rawCoords.map(([lon, lat]) => [lat, lon]);
+          // OSRM ajusta los puntos a las calles; recuperamos las coordenadas
+          // originales para conectar las rutas exactamente con los marcadores.
+          const snappedWaypoints: [number, number][] =
+            (data.waypoints || []).map((w: any) => [w.location[1], w.location[0]]);
+
           const distanceMeters = data.routes[0].distance;
+          let leafletCoords: [number, number][];
+
+          if (snappedWaypoints.length === waypoints.length && rawCoords.length > 0) {
+            leafletCoords = [];
+            let cursor = 0;
+
+            for (let i = 0; i < snappedWaypoints.length; i++) {
+              const [snapLat, snapLon] = snappedWaypoints[i];
+              let nearestIndex = cursor;
+              let minDistance = Infinity;
+
+              for (let j = cursor; j < rawCoords.length; j++) {
+                const [lon, lat] = rawCoords[j];
+                const distance = Math.hypot(lat - snapLat, lon - snapLon);
+
+                if (distance < minDistance) {
+                  minDistance = distance;
+                  nearestIndex = j;
+                }
+              }
+
+              // Agregar el tramo de calle hasta el punto ajustado por OSRM.
+              for (let j = cursor; j <= nearestIndex; j++) {
+                const [lon, lat] = rawCoords[j];
+                leafletCoords.push([lat, lon]);
+              }
+
+              if (i === 0) {
+                // Conectar el inicio de la ruta con el marcador del depósito.
+                leafletCoords.unshift(waypoints[0]);
+              } else if (i < snappedWaypoints.length - 1) {
+                // Conectar cada parada intermedia con su marcador original.
+                leafletCoords.push(waypoints[i]);
+              } else {
+                // Conectar el último punto con el marcador final del depósito.
+                leafletCoords.push(waypoints[i]);
+              }
+
+              cursor = nearestIndex + 1;
+            }
+          } else {
+            // Compatibilidad si OSRM no devuelve todos los puntos de referencia.
+            leafletCoords = rawCoords.map(([lon, lat]) => [lat, lon]);
+            leafletCoords = [waypoints[0], ...leafletCoords, waypoints[waypoints.length - 1]];
+          }
 
           routeCache.set(cacheKey, leafletCoords);
           return { coordinates: leafletCoords, distanceMeters };

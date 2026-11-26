@@ -1,5 +1,5 @@
 import logging
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
 import bcrypt
@@ -51,6 +51,31 @@ def init_db():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
+        # Migración defensiva no destructiva de columnas históricas
+        try:
+            with engine.begin() as conn:
+                conn.execute(text("""
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS algoritmo character varying(100) DEFAULT 'Clarke-Wright + 2-Opt';
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS tiempo_secuencial_ms double precision DEFAULT 0.0;
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS tiempo_paralelo_ms double precision DEFAULT 0.0;
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS speedup double precision DEFAULT 1.0;
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS eficiencia double precision DEFAULT 1.0;
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS cumple_restricciones boolean DEFAULT true;
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS tiempo_total_recorrido_min double precision DEFAULT 0.0;
+                    ALTER TABLE optimizaciones ADD COLUMN IF NOT EXISTS snapshot_resumen_json text;
+
+                    ALTER TABLE rutas ADD COLUMN IF NOT EXISTS porcentaje_capacidad double precision DEFAULT 0.0;
+                    ALTER TABLE rutas ADD COLUMN IF NOT EXISTS puntos_asignados_count integer DEFAULT 0;
+                    ALTER TABLE rutas ADD COLUMN IF NOT EXISTS snapshot_puntos_json text DEFAULT '[]';
+
+                    CREATE INDEX IF NOT EXISTS ix_optimizaciones_created_at ON optimizaciones(created_at);
+                    CREATE INDEX IF NOT EXISTS ix_optimizaciones_metodo ON optimizaciones(metodo);
+                    CREATE INDEX IF NOT EXISTS ix_optimizaciones_es_factible ON optimizaciones(es_factible);
+                    CREATE INDEX IF NOT EXISTS ix_rutas_optimizacion_id ON rutas(optimizacion_id);
+                """))
+        except Exception as mig_err:
+            logger.warning("Aviso durante migración de esquema: %s", mig_err)
+
         # 1. Crear usuario administrador inicial
         admin_email = "admin@sigrec.uajms.bo"
         admin = db.query(User).filter(User.email == admin_email).first()

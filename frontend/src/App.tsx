@@ -10,7 +10,9 @@ import { OptimizarPage } from './pages/OptimizarPage';
 import { MapaRutasPage } from './pages/MapaRutasPage';
 import { BenchmarkPage } from './pages/BenchmarkPage';
 import { HistorialPage } from './pages/HistorialPage';
+import { ReportesPage } from './pages/ReportesPage';
 import { ClusterPage } from './pages/ClusterPage';
+import { IncidenciasPage } from './pages/IncidenciasPage';
 import { api } from './api/client';
 import { ClusterStatusData, OptimizarResult } from './types';
 
@@ -73,6 +75,8 @@ export const App: React.FC = () => {
 
         <main className="flex-1 p-6 lg:p-8 max-w-7xl mx-auto w-full overflow-y-auto">
           {currentTab === 'dashboard' && <DashboardPage onNavigate={setCurrentTab} />}
+          {currentTab === 'incidencias' && <IncidenciasPage onNavigateToOptimizar={() => setCurrentTab('optimizar')} />}
+          {currentTab === 'reportes' && <ReportesPage />}
           {currentTab === 'puntos' && <PuntosPage />}
           {currentTab === 'vehiculos' && <VehiculosPage />}
           {currentTab === 'deposito' && <DepositoPage />}
@@ -80,13 +84,16 @@ export const App: React.FC = () => {
             <OptimizarPage
               onOptimized={(res) => setLatestOptimizarResult(res)}
               onNavigateToMap={() => setCurrentTab('mapa')}
+              onNavigateToHistorial={() => setCurrentTab('historial')}
             />
           )}
           {currentTab === 'mapa' && (
             <MapaRutasPage currentResult={latestOptimizarResult} />
           )}
           {currentTab === 'benchmark' && <BenchmarkPage />}
-          {currentTab === 'historial' && <HistorialPage />}
+          {currentTab === 'historial' && (
+            <HistorialPage onNavigateToReportes={() => setCurrentTab('reportes')} />
+          )}
           {currentTab === 'cluster' && <ClusterPage />}
         </main>
       </div>

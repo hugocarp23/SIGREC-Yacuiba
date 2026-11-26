@@ -351,3 +351,35 @@ El script finalizará mostrando claramente:
 ======================================================================
 ```
 Las evidencias correspondientes se archivan en `resultados/evidencias_hito2/`.
+
+---
+
+## 21. Requerimientos Avanzados de Operación Logística (Prompt Maestro Definitivo)
+
+### A. Diferenciación Geográfica: Garaje Maestranza vs. Relleno Sanitario
+- **Garaje / Depósito de Camiones (`tipo: garaje`):** Ubicado en la zona urbana de Maestranza Municipal (`lat: -21.9615, lon: -63.6784`). Punto oficial de salida al iniciar la jornada y de retorno final para estacionamiento y custodia de la flota.
+- **Relleno Sanitario / Disposición Final (`tipo: relleno_sanitario`):** Ubicado en las afueras de Yacuiba (`lat: -21.9777, lon: -63.6386`). Destino exclusivo de descarga y vaciado de tolva de residuos con un tiempo estándar de descarga de 15 minutos por viaje.
+
+### B. Múltiples Viajes (Multi-Trip CVRP) y Descargas Registradas
+Cuando la carga acumulada de un camión alcanza su capacidad máxima nominal, el sistema programa automáticamente el desvío hacia el Relleno Sanitario Municipal, registra el peso descargado, la hora estimada y el tiempo de vaciado, reinicia la capacidad disponible a cero y continúa con los puntos pendientes antes de retornar a Maestranza.
+
+### C. Modelo de Combustible y Costos Operativos
+- **Consumo de Diésel:** $C_v = d \cdot c_{\text{base}} \cdot \left(1 + 0.20 \cdot \frac{L}{Q}\right)$ litros, donde $d$ es la distancia recorrida, $c_{\text{base}} = 0.35$ L/km y $L/Q$ es el factor de carga transportada.
+- **Costo Operativo en Bolivianos:** $\text{Costo Total} = (C_v \cdot 3.74\text{ Bs/L}) + (d \cdot 2.50\text{ Bs/km})$.
+- **Ahorro Estimado:** Comparativa contra la ruta secuencial sin optimización, registrando un ahorro operativo promedio de entre 25% y 35% en kilómetros y combustible.
+
+### D. Módulo de Incidencias y Reoptimización Dinámica
+Permite responder en tiempo real ante eventos imprevistos:
+1. **Avería mecánica de camión:** Inhabilita el vehículo y reasigna automáticamente sus puntos pendientes a la flota disponible recalculando la jornada.
+2. **Calle o tramo bloqueado / Punto inaccesible:** Reubica o suspende temporalmente el servicio en el punto afectado.
+3. **Cierre temporal del Relleno Sanitario:** Suspende las descargas hacia ese destino y alerta al despachador.
+
+### E. Módulo de Clasificación y Aprovechamiento de Residuos
+Genera analíticas de economía circular municipal:
+- Desglose por 6 fracciones: *Orgánicos (50%), Plásticos (20%), Papel/Cartón (12%), Vidrio (8%), Metales (5%), Otros (5%)*.
+- Estimación de material potencialmente recuperable (compostaje y reciclaje) vs. disposición final en relleno.
+- Ranking de barrios críticos por volumen y densidad de generación.
+
+### F. Separación entre Operación Cotidiana y Benchmarking Académico
+- **Operación Municipal:** Un único botón central **«INICIAR OPTIMIZACIÓN»** que ejecuta la mejor configuración paralela del clúster con resolución factible garantizada y desglose logístico completo.
+- **Benchmarking Académico:** Sección especializada para medir rigurosamente tiempos de cómputo, evaluaciones por segundo, aceleración (*Speedup*), eficiencia y consumo de memoria entre las 4 modalidades (*Secuencial, OpenMP, MPI e Híbrido*).
